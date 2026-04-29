@@ -2,7 +2,7 @@
 from uuid import UUID
 from decimal import Decimal
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 class ProductOut(BaseModel):
     id: UUID
@@ -30,6 +30,13 @@ class ProductListItem(BaseModel):
 class PublishRequest(BaseModel):
     product_id: UUID
     description: str
+
+    @field_validator("description")
+    @classmethod
+    def description_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("description must not be empty")
+        return v
 
 class GenerateRequest(BaseModel):
     product_id: UUID
