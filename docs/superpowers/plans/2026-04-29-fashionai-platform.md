@@ -2064,16 +2064,16 @@ python fine_tuning/train_cagr_fashion.py \
 - [ ] **Step 1: Create backend Dockerfile**
 
 ```dockerfile
-# backend/Dockerfile
 FROM python:3.10-slim
 
 WORKDIR /app
 RUN apt-get update && apt-get install -y ffmpeg libsndfile1 && rm -rf /var/lib/apt/lists/*
 
-COPY ../requirements.txt .
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY backend/ ./backend/
+COPY static/ ./static/
 
 CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
