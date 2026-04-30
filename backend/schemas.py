@@ -1,11 +1,10 @@
 # backend/schemas.py
-from uuid import UUID
 from decimal import Decimal
 from typing import Optional
 from pydantic import BaseModel, field_validator
 
 class ProductOut(BaseModel):
-    id: UUID
+    id: str
     name: str
     price: Decimal
     category: str
@@ -18,7 +17,7 @@ class ProductOut(BaseModel):
     model_config = {"from_attributes": True}
 
 class ProductListItem(BaseModel):
-    id: UUID
+    id: str
     name: str
     price: Decimal
     category: str
@@ -28,7 +27,7 @@ class ProductListItem(BaseModel):
     model_config = {"from_attributes": True}
 
 class PublishRequest(BaseModel):
-    product_id: UUID
+    product_id: str
     description: str
 
     @field_validator("description")
@@ -39,4 +38,4 @@ class PublishRequest(BaseModel):
         return v
 
 class GenerateRequest(BaseModel):
-    product_id: UUID
+    product_id: str

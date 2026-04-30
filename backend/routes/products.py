@@ -28,8 +28,8 @@ async def upload_product(
     images: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
 ):
-    product_id = uuid.uuid4()
-    product_dir = Path(STATIC_DIR) / "products" / str(product_id)
+    product_id = str(uuid.uuid4())
+    product_dir = Path(STATIC_DIR) / "products" / product_id
     product_dir.mkdir(parents=True, exist_ok=True)
 
     image_urls = []
@@ -42,7 +42,7 @@ async def upload_product(
 
     tag_list = [t.strip() for t in tags.split(",") if t.strip()]
     product = Product(
-        id=product_id,
+        id=str(product_id),
         name=name,
         price=price,
         category=category,
@@ -128,7 +128,7 @@ def list_categories(db: Session = Depends(get_db)):
 
 
 @router.get("/{product_id}", response_model=ProductOut)
-def get_product(product_id: uuid.UUID, db: Session = Depends(get_db)):
+def get_product(product_id: str, db: Session = Depends(get_db)):
     product = db.get(Product, product_id)
     if not product or product.status != "published":
         raise HTTPException(status_code=404, detail="Product not found")
@@ -136,7 +136,7 @@ def get_product(product_id: uuid.UUID, db: Session = Depends(get_db)):
 
 
 @router.get("/{product_id}/similar", response_model=list[ProductListItem])
-def get_similar(product_id: uuid.UUID, db: Session = Depends(get_db)):
+def get_similar(product_id: str, db: Session = Depends(get_db)):
     product = db.get(Product, product_id)
     if not product or product.embedding_id is None:
         return []
