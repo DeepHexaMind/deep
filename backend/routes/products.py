@@ -123,12 +123,16 @@ def list_products(
     category: Optional[str] = None,
     page: int = 1,
     limit: int = 20,
+    status: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    q = db.query(Product).filter(Product.status == "published")
+    # status param: "published" (default for frontend), "all" (admin), "draft"
+    q = db.query(Product)
+    if status != "all":
+        q = q.filter(Product.status == (status or "published"))
     if category:
         q = q.filter(Product.category == category)
-    return q.offset((page - 1) * limit).limit(limit).all()
+    return q.order_by(Product.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
 
 
 @router.get("/categories")
