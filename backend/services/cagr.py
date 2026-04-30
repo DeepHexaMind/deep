@@ -25,6 +25,19 @@ _model: CAGRModel | None = None
 _vocab: Vocabulary | None = None
 
 
+_checkpoint_available: bool | None = None
+
+
+def _checkpoint_exists() -> bool:
+    global _checkpoint_available
+    if _checkpoint_available is not None:
+        return _checkpoint_available
+    checkpoint_path = os.getenv("CAGR_CHECKPOINT", "./backend/models/cagr_checkpoint/cagr_best.pth")
+    vocab_path      = os.getenv("CAGR_VOCAB",       "./backend/models/cagr_checkpoint/vocab.pkl")
+    _checkpoint_available = Path(checkpoint_path).exists() and Path(vocab_path).exists()
+    return _checkpoint_available
+
+
 def _load():
     global _model, _vocab
     if _model is not None:
@@ -39,8 +52,22 @@ def _load():
     _model.eval()
 
 
+def _placeholder_description(image_path: str) -> str:
+    """Generate a basic description from the image filename/path when model is not available."""
+    name = Path(image_path).stem.replace("_", " ").replace("-", " ")
+    return (
+        f"A stylish fashion item featuring a contemporary design. "
+        f"This piece combines quality materials with modern aesthetics, "
+        f"perfect for everyday wear or special occasions. "
+        f"(AI description unavailable — place trained CAGR checkpoint in "
+        f"backend/models/cagr_checkpoint/ to enable auto-generation.)"
+    )
+
+
 def generate_description(image_path: str) -> str:
-    """Load CAGR model once and generate an ecommerce description for the given image."""
+    """Generate an ecommerce description using CAGR model, or a placeholder if not trained yet."""
+    if not _checkpoint_exists():
+        return _placeholder_description(image_path)
     _load()
     img = Image.open(image_path).convert("RGB")
     img_t = _VAL_TRANSFORM(img).unsqueeze(0).to(_DEVICE)
