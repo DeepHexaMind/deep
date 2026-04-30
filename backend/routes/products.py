@@ -77,7 +77,12 @@ def generate_description(req: GenerateRequest, db: Session = Depends(get_db)):
     # map to filesystem path by stripping the leading "/static/" prefix
     relative = product.image_urls[0].lstrip("/static/")
     first_image = Path(STATIC_DIR) / relative
-    description = cagr.generate_description(str(first_image))
+    description = cagr.generate_description(
+        str(first_image),
+        name=product.name,
+        category=product.category,
+        tags=product.tags or [],
+    )
     return {"description": description}
 
 

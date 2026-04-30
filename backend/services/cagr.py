@@ -52,22 +52,69 @@ def _load():
     _model.eval()
 
 
-def _placeholder_description(image_path: str) -> str:
-    """Generate a basic description from the image filename/path when model is not available."""
-    name = Path(image_path).stem.replace("_", " ").replace("-", " ")
-    return (
-        f"A stylish fashion item featuring a contemporary design. "
-        f"This piece combines quality materials with modern aesthetics, "
-        f"perfect for everyday wear or special occasions. "
-        f"(AI description unavailable — place trained CAGR checkpoint in "
-        f"backend/models/cagr_checkpoint/ to enable auto-generation.)"
+_CATEGORY_TEMPLATES = {
+    "tops": [
+        "{name} — a versatile top crafted for everyday style. {tag_sentence} Pairs effortlessly with jeans, trousers or skirts for a polished look.",
+        "Elevate your wardrobe with the {name}. {tag_sentence} A must-have staple that transitions seamlessly from casual to smart-casual.",
+    ],
+    "bottoms": [
+        "{name} — designed for comfort and style. {tag_sentence} Easy to dress up or down, making it an essential piece for any wardrobe.",
+        "The {name} delivers a flattering silhouette with everyday wearability. {tag_sentence} Perfect for work, weekends and everything in between.",
+    ],
+    "dresses": [
+        "{name} — a statement piece that turns heads. {tag_sentence} Designed to flatter every figure, ideal for day-to-night occasions.",
+        "Make an impression in the {name}. {tag_sentence} A timeless silhouette that works as well at brunch as it does at dinner.",
+    ],
+    "outerwear": [
+        "{name} — a layering essential for every season. {tag_sentence} Combines warmth with refined style for a look that stays sharp all day.",
+        "The {name} is your go-to outer layer for cooler days. {tag_sentence} Tailored to complement any outfit underneath.",
+    ],
+    "shoes": [
+        "{name} — crafted for comfort without compromising style. {tag_sentence} Versatile enough to complete both casual and dressed-up looks.",
+        "Step out in confidence with the {name}. {tag_sentence} A wardrobe staple that pairs with virtually any outfit.",
+    ],
+    "accessories": [
+        "{name} — the finishing touch your outfit needs. {tag_sentence} A carefully crafted accent piece that elevates any look instantly.",
+        "Complete your look with the {name}. {tag_sentence} Minimal, elegant and endlessly versatile.",
+    ],
+}
+
+_DEFAULT_TEMPLATES = [
+    "{name} — a standout fashion piece with a modern edge. {tag_sentence} Designed for those who appreciate quality and style.",
+    "Introducing the {name}. {tag_sentence} A versatile addition to any wardrobe that works across multiple occasions.",
+]
+
+
+def _placeholder_description(image_path: str, name: str = "", category: str = "", tags: list = None) -> str:
+    import random, hashlib
+    tags = tags or []
+    tag_words = [t.strip() for t in tags if t.strip()]
+
+    if tag_words:
+        if len(tag_words) == 1:
+            tag_sentence = f"Made with {tag_words[0]} quality in mind."
+        elif len(tag_words) == 2:
+            tag_sentence = f"Features a {tag_words[0]} feel with {tag_words[1]} styling."
+        else:
+            tag_sentence = f"Featuring {tag_words[0]}, {tag_words[1]} and {tag_words[2]} qualities."
+    else:
+        tag_sentence = "Crafted with attention to detail and quality materials."
+
+    templates = _CATEGORY_TEMPLATES.get(category.lower(), _DEFAULT_TEMPLATES)
+    # Pick template deterministically based on product name so it's stable
+    idx = int(hashlib.md5((name or image_path).encode()).hexdigest(), 16) % len(templates)
+    template = templates[idx]
+
+    return template.format(
+        name=name or Path(image_path).stem.replace("_", " ").title(),
+        tag_sentence=tag_sentence,
     )
 
 
-def generate_description(image_path: str) -> str:
-    """Generate an ecommerce description using CAGR model, or a placeholder if not trained yet."""
+def generate_description(image_path: str, name: str = "", category: str = "", tags: list = None) -> str:
+    """Generate an ecommerce description using CAGR model, or a template if not trained yet."""
     if not _checkpoint_exists():
-        return _placeholder_description(image_path)
+        return _placeholder_description(image_path, name=name, category=category, tags=tags)
     _load()
     img = Image.open(image_path).convert("RGB")
     img_t = _VAL_TRANSFORM(img).unsqueeze(0).to(_DEVICE)
