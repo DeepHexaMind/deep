@@ -74,8 +74,8 @@ def generate_description(req: GenerateRequest, db: Session = Depends(get_db)):
     if not product.image_urls:
         raise HTTPException(status_code=400, detail="No images uploaded")
     # image_urls are like "/static/products/{id}/image_0.jpg"
-    # map to filesystem path by stripping the leading "/static/" prefix
-    relative = product.image_urls[0].lstrip("/static/")
+    url = product.image_urls[0]
+    relative = url[len("/static/"):] if url.startswith("/static/") else url.lstrip("/")
     first_image = Path(STATIC_DIR) / relative
     description = cagr.generate_description(
         str(first_image),
@@ -104,7 +104,8 @@ def publish_product(req: PublishRequest, db: Session = Depends(get_db)):
         pass
 
     # Image embedding
-    relative = product.image_urls[0].lstrip("/static/")
+    url0 = product.image_urls[0]
+    relative = url0[len("/static/"):] if url0.startswith("/static/") else url0.lstrip("/")
     first_image = Path(STATIC_DIR) / relative
     emb = similarity.embed_image(str(first_image))
     embedding_id = similarity.add_embedding(emb)
@@ -171,7 +172,8 @@ def get_similar(product_id: str, db: Session = Depends(get_db)):
     candidate_ids = [p.embedding_id for p in same_cat if p.embedding_id is not None]
     if not candidate_ids:
         return []
-    relative = product.image_urls[0].lstrip("/static/")
+    url0 = product.image_urls[0]
+    relative = url0[len("/static/"):] if url0.startswith("/static/") else url0.lstrip("/")
     first_image = Path(STATIC_DIR) / relative
     emb = similarity.embed_image(str(first_image))
     top_ids = similarity.query_similar(emb, candidate_ids, top_k=6)

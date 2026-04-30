@@ -54,60 +54,75 @@ def _load():
 
 _CATEGORY_TEMPLATES = {
     "tops": [
-        "{name} — a versatile top crafted for everyday style. {tag_sentence} Pairs effortlessly with jeans, trousers or skirts for a polished look.",
-        "Elevate your wardrobe with the {name}. {tag_sentence} A must-have staple that transitions seamlessly from casual to smart-casual.",
+        "{name} — a {colour}{article} built for {usage} days. {season_note} Pairs effortlessly with jeans, trousers or skirts for a complete look.",
+        "Elevate your wardrobe with the {name}, a {colour}{article} designed for {usage} styling. {season_note} A must-have staple that transitions seamlessly from morning to evening.",
+        "The {name} brings {colour} energy to your {usage} wardrobe. {season_note} Crafted for comfort and everyday versatility.",
     ],
     "bottoms": [
-        "{name} — designed for comfort and style. {tag_sentence} Easy to dress up or down, making it an essential piece for any wardrobe.",
-        "The {name} delivers a flattering silhouette with everyday wearability. {tag_sentence} Perfect for work, weekends and everything in between.",
+        "{name} — {colour}{article} built for {usage} comfort. {season_note} Easy to dress up or down, a true wardrobe essential.",
+        "The {name} delivers a clean silhouette in {colour}. {season_note} Designed for {usage} wear with a flattering fit for every figure.",
+        "Go-to {colour}{article} for {usage} days — the {name}. {season_note} Comfortable fit with a polished finish that lasts all day.",
     ],
     "dresses": [
-        "{name} — a statement piece that turns heads. {tag_sentence} Designed to flatter every figure, ideal for day-to-night occasions.",
-        "Make an impression in the {name}. {tag_sentence} A timeless silhouette that works as well at brunch as it does at dinner.",
+        "{name} — a {colour}{article} that turns heads. {season_note} Perfect for {usage} occasions with a silhouette that flatters every figure.",
+        "Make a statement in the {name}, a {colour}{article} for {usage} events. {season_note} Timeless style that works effortlessly from day to night.",
+        "The {name} is a {colour}{article} designed for {usage} elegance. {season_note} A piece that transitions seamlessly from casual gatherings to special occasions.",
     ],
     "outerwear": [
-        "{name} — a layering essential for every season. {tag_sentence} Combines warmth with refined style for a look that stays sharp all day.",
-        "The {name} is your go-to outer layer for cooler days. {tag_sentence} Tailored to complement any outfit underneath.",
+        "{name} — a {colour}{article} that layers with ease. {season_note} Combines warmth with refined style for {usage} outings.",
+        "The {name} is your go-to {colour}{article} for cooler days. {season_note} A refined outer layer that complements any outfit underneath.",
+        "Stay sharp in the {name}, a {colour}{article} for {usage} wear. {season_note} Stylish protection against the elements without sacrificing style.",
     ],
     "shoes": [
-        "{name} — crafted for comfort without compromising style. {tag_sentence} Versatile enough to complete both casual and dressed-up looks.",
-        "Step out in confidence with the {name}. {tag_sentence} A wardrobe staple that pairs with virtually any outfit.",
+        "{name} — {colour}{article} crafted for {usage} comfort. {season_note} Versatile enough to complete both casual and dressed-up looks.",
+        "Step out in the {name}, a {colour}{article} for {usage} occasions. {season_note} Designed for all-day wear without compromising on style.",
+        "The {name} brings {colour}{article} styling to your {usage} wardrobe. {season_note} A go-to pair that works with virtually any outfit.",
     ],
     "accessories": [
-        "{name} — the finishing touch your outfit needs. {tag_sentence} A carefully crafted accent piece that elevates any look instantly.",
-        "Complete your look with the {name}. {tag_sentence} Minimal, elegant and endlessly versatile.",
+        "{name} — a {colour}{article} that finishes any outfit. {season_note} A carefully crafted accent piece for {usage} styling.",
+        "Complete your look with the {name}, a {colour}{article} for {usage} occasions. {season_note} Minimal, elegant and endlessly versatile.",
+        "The {name} is a {colour}{article} that elevates your {usage} ensemble. {season_note} Quality craftsmanship with a modern edge.",
     ],
 }
 
 _DEFAULT_TEMPLATES = [
-    "{name} — a standout fashion piece with a modern edge. {tag_sentence} Designed for those who appreciate quality and style.",
-    "Introducing the {name}. {tag_sentence} A versatile addition to any wardrobe that works across multiple occasions.",
+    "{name} — a {colour}{article} for {usage} wear. {season_note} A standout piece designed for those who appreciate quality and style.",
+    "Introducing the {name}, a {colour}{article} built for {usage} occasions. {season_note} A versatile addition to any wardrobe.",
+    "The {name} is a {colour}{article} that blends style and function. {season_note} Perfect for {usage} days and beyond.",
 ]
+
+_SEASON_NOTES = {
+    "summer": "Lightweight and breathable for warm-weather styling.",
+    "winter": "Warm and cosy, built for cold-weather dressing.",
+    "fall":   "A seasonal essential for transitional weather.",
+    "spring": "Fresh and light — ideal for the new season.",
+}
 
 
 def _placeholder_description(image_path: str, name: str = "", category: str = "", tags: list = None) -> str:
-    import random, hashlib
+    import hashlib
     tags = tags or []
-    tag_words = [t.strip() for t in tags if t.strip()]
+    tag_words = [t.strip().lower() for t in tags if t.strip()]
 
-    if tag_words:
-        if len(tag_words) == 1:
-            tag_sentence = f"Made with {tag_words[0]} quality in mind."
-        elif len(tag_words) == 2:
-            tag_sentence = f"Features a {tag_words[0]} feel with {tag_words[1]} styling."
-        else:
-            tag_sentence = f"Featuring {tag_words[0]}, {tag_words[1]} and {tag_words[2]} qualities."
-    else:
-        tag_sentence = "Crafted with attention to detail and quality materials."
+    # Extract useful attributes from tags
+    colour = next((t for t in tag_words if t not in ("men", "women", "boys", "girls", "unisex", "casual", "formal", "sports", "ethnic", "party", "travel", "summer", "winter", "fall", "spring")), "")
+    usage  = next((t for t in tag_words if t in ("casual", "formal", "sports", "ethnic", "party", "travel")), "everyday")
+    season = next((t for t in tag_words if t in ("summer", "winter", "fall", "spring")), "")
+    article = category.rstrip("s") if category else "item"
+
+    colour_str = f"{colour} " if colour else ""
+    season_note = _SEASON_NOTES.get(season, "A season-ready piece for any wardrobe.")
 
     templates = _CATEGORY_TEMPLATES.get(category.lower(), _DEFAULT_TEMPLATES)
-    # Pick template deterministically based on product name so it's stable
     idx = int(hashlib.md5((name or image_path).encode()).hexdigest(), 16) % len(templates)
     template = templates[idx]
 
     return template.format(
         name=name or Path(image_path).stem.replace("_", " ").title(),
-        tag_sentence=tag_sentence,
+        colour=colour_str,
+        article=article,
+        usage=usage,
+        season_note=season_note,
     )
 
 
