@@ -1,4 +1,5 @@
 # backend/routes/products.py
+import json
 import os
 import shutil
 import uuid
@@ -6,6 +7,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -17,6 +19,14 @@ from backend.services import cagr, tts, similarity
 router = APIRouter(prefix="/api/products", tags=["products"])
 
 STATIC_DIR = os.getenv("STATIC_DIR", "./static")
+
+
+class DatasetImportRequest(BaseModel):
+    slug: str
+    name: str
+    price: float
+    category: str
+    tags: str = ""
 
 
 @router.post("/upload", response_model=ProductOut)
@@ -158,3 +168,45 @@ def get_similar(product_id: str, db: Session = Depends(get_db)):
     top_ids = similarity.query_similar(emb, candidate_ids, top_k=6)
     id_to_product = {p.embedding_id: p for p in same_cat}
     return [id_to_product[eid] for eid in top_ids if eid in id_to_product]
+
+
+@router.get("/dataset/manifest")
+def get_dataset_manifest():
+    manifest_path = Path(STATIC_DIR) / "dataset" / "manifest.json"
+    if not manifest_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Dataset not generated yet. Run: python scripts/generate_sample_images.py"
+        )
+    with open(manifest_path) as f:
+        return json.load(f)
+
+
+@router.post("/dataset/import", response_model=ProductOut)
+def import_from_dataset(req: DatasetImportRequest, db: Session = Depends(get_db)):
+    src_image = Path(STATIC_DIR) / "dataset" / f"{req.slug}.jpg"
+    if not src_image.exists():
+        raise HTTPException(status_code=404, detail=f"Dataset image not found: {req.slug}.jpg. Run generate_sample_images.py first.")
+
+    product_id = str(uuid.uuid4())
+    product_dir = Path(STATIC_DIR) / "products" / product_id
+    product_dir.mkdir(parents=True, exist_ok=True)
+
+    dest = product_dir / "image_0.jpg"
+    shutil.copy2(src_image, dest)
+    image_urls = [f"/static/products/{product_id}/image_0.jpg"]
+
+    tag_list = [t.strip() for t in req.tags.split(",") if t.strip()]
+    product = Product(
+        id=product_id,
+        name=req.name,
+        price=req.price,
+        category=req.category,
+        tags=tag_list,
+        image_urls=image_urls,
+        status="draft",
+    )
+    db.add(product)
+    db.commit()
+    db.refresh(product)
+    return product
