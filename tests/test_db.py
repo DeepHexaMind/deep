@@ -14,7 +14,7 @@ def _db_available() -> bool:
         return False
 
 
-@pytest.mark.skipif(not _db_available(), reason="PostgreSQL not reachable (start Docker Desktop + docker compose up db)")
+@pytest.mark.skipif(not _db_available(), reason="MySQL not reachable (start XAMPP and create the 'fashionai' database)")
 def test_create_product():
     db = SessionLocal()
     try:

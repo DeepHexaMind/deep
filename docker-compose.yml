@@ -1,21 +1,5 @@
 version: "3.9"
 services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: fashion
-      POSTGRES_PASSWORD: fashion
-      POSTGRES_DB: fashionai
-    ports:
-      - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fashion"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
   backend:
     build:
       context: .
@@ -26,9 +10,5 @@ services:
     volumes:
       - ./static:/app/static
       - ./backend/models:/app/models
-    depends_on:
-      db:
-        condition: service_healthy
-
-volumes:
-  pgdata:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
