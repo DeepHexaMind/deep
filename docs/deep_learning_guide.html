@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Overfitted — Guide Deep Learning & Architecture</title>
+  <style>
+    :root {
+      --salmon:#f4a49e; --salmon-d:#e8857e;
+      --dark:#1a1a1a; --mid:#444; --light:#f9f5f4; --white:#fff;
+      --accent:#c0392b; --blue:#2980b9; --green:#27ae60;
+      --purple:#8e44ad; --orange:#e67e22; --teal:#16a085;
+      --border:#e8d5d2;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--light);color:var(--dark);line-height:1.7}
+    a{color:var(--blue);text-decoration:none}
+
+    /* ── HEADER ── */
+    header{background:linear-gradient(135deg,#0d0d0d 0%,#1a0a08 100%);color:#fff;padding:64px 32px 52px;text-align:center;position:relative;overflow:hidden}
+    header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 60% 40%,rgba(244,164,158,.18) 0%,transparent 65%)}
+    .brand{font-size:44px;font-weight:900;letter-spacing:3px;position:relative}
+    .brand span{color:var(--salmon)}
+    header .sub{margin-top:10px;font-size:16px;color:#bbb;position:relative}
+    .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:26px;position:relative}
+    .badge{background:rgba(244,164,158,.12);border:1px solid rgba(244,164,158,.35);color:var(--salmon);padding:5px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px}
+
+    /* ── NAV ── */
+    nav.toc{background:var(--white);border-bottom:2px solid var(--border);padding:14px 0;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+    .toc-inner{display:flex;gap:6px;flex-wrap:wrap;max-width:1150px;margin:0 auto;padding:0 20px}
+    .toc-inner a{color:var(--mid);font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:14px;border:1px solid var(--border);transition:.2s;white-space:nowrap}
+    .toc-inner a:hover{background:var(--salmon);color:#fff;border-color:var(--salmon)}
+
+    /* ── LAYOUT ── */
+    .wrap{max-width:1150px;margin:0 auto;padding:0 24px}
+    section.block{padding:64px 0 48px;border-bottom:1px solid var(--border)}
+    section.block:last-child{border-bottom:none}
+
+    /* ── SECTION HEADER ── */
+    .sh{display:flex;align-items:flex-start;gap:18px;margin-bottom:36px}
+    .ic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;margin-top:2px}
+    .sh h2{font-size:26px;font-weight:900;line-height:1.2}
+    .sh .desc{font-size:13px;color:#888;margin-top:4px}
+
+    /* ── COMPONENTS ── */
+    .pill{display:inline-block;padding:3px 11px;border-radius:12px;font-size:11px;font-weight:700;margin:2px}
+
+    /* colors */
+    .p-s{background:#fdf0ee;color:var(--accent)}
+    .p-b{background:#eaf4fb;color:var(--blue)}
+    .p-g{background:#eafaf1;color:var(--green)}
+    .p-p{background:#f5eef8;color:var(--purple)}
+    .p-o{background:#fef9e7;color:var(--orange)}
+    .p-t{background:#e8f8f5;color:var(--teal)}
+    .p-d{background:#2c2c2c;color:#eee}
+
+    .hl{border-left:4px solid var(--salmon);background:var(--white);padding:16px 20px;border-radius:0 10px 10px 0;margin:20px 0;font-size:14px}
+    .hl strong{color:var(--accent)}
+
+    .note{border-left:4px solid var(--blue);background:#eaf4fb;padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0;font-size:13px;color:#1a3a5c}
+    .warn{border-left:4px solid var(--orange);background:#fef9e7;padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0;font-size:13px;color:#6d4000}
+
+    /* cards */
+    .grid{display:grid;gap:16px;margin:24px 0}
+    .g2{grid-template-columns:1fr 1fr}
+    .g3{grid-template-columns:repeat(3,1fr)}
+    @media(max-width:720px){.g2,.g3{grid-template-columns:1fr}}
+
+    .card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:22px}
+    .card h4{font-size:13px;font-weight:800;margin-bottom:10px}
+    .card p,.card li{font-size:13px;color:var(--mid);line-height:1.75}
+    .card ul{padding-left:16px}
+    .card code{background:#f0f0f0;padding:1px 5px;border-radius:4px;font-size:12px;font-family:monospace}
+
+    .card.c-s{border-top:3px solid var(--accent)}
+    .card.c-b{border-top:3px solid var(--blue)}
+    .card.c-g{border-top:3px solid var(--green)}
+    .card.c-p{border-top:3px solid var(--purple)}
+    .card.c-o{border-top:3px solid var(--orange)}
+    .card.c-t{border-top:3px solid var(--teal)}
+
+    /* flow */
+    .flow{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin:28px 0;row-gap:10px}
+    .fs{background:var(--white);border:2px solid var(--border);border-radius:10px;padding:12px 16px;font-size:12px;font-weight:700;text-align:center;min-width:100px}
+    .fs small{display:block;font-weight:400;font-size:10px;color:#999;margin-top:3px}
+    .fa{font-size:18px;color:#ccc;padding:0 5px;flex-shrink:0}
+    @media(max-width:600px){.flow{flex-direction:column}.fa{transform:rotate(90deg)}}
+
+    /* metric table */
+    table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+    th{background:var(--dark);color:#fff;padding:10px 14px;text-align:left;font-weight:700}
+    td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--mid)}
+    tr:nth-child(even) td{background:#faf7f6}
+    .val{font-weight:700;color:var(--dark)}
+
+    /* math formula */
+    .formula{background:#1a1a1a;color:#7ee787;font-family:monospace;font-size:13px;padding:14px 20px;border-radius:8px;margin:16px 0;overflow-x:auto;white-space:pre}
+
+    footer{background:var(--dark);color:#888;text-align:center;padding:36px;font-size:13px;margin-top:48px}
+    footer strong{color:var(--salmon)}
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<header>
+  <div class="brand">Over<span>fitted</span></div>
+  <p class="sub">Guide Complet — Deep Learning · Architecture · Métriques · Pipelines</p>
+  <div class="badges">
+    <span class="badge">BLIP</span><span class="badge">ViT</span><span class="badge">FAISS</span>
+    <span class="badge">MediaPipe</span><span class="badge">Encodeur-Décodeur</span>
+    <span class="badge">Computer Vision</span><span class="badge">TTS Neuronal</span>
+    <span class="badge">FastAPI</span><span class="badge">React</span>
+  </div>
+</header>
+
+<!-- TOC -->
+<nav class="toc">
+  <div class="toc-inner">
+    <a href="#objectifs">Objectifs</a>
+    <a href="#global">Architecture globale</a>
+    <a href="#blip">BLIP — Description IA</a>
+    <a href="#vit-faiss">ViT + FAISS — Similarité</a>
+    <a href="#360">Synthèse 360°</a>
+    <a href="#damage">Détection Dommages</a>
+    <a href="#ar">Essayage AR</a>
+    <a href="#tts">TTS — Audio</a>
+    <a href="#pub">Publicité IA</a>
+    <a href="#captions">Légendes sociales</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- ══════════════════════════════════════════════════════ OBJECTIFS -->
+<section class="block" id="objectifs">
+  <div class="sh">
+    <div class="ic" style="background:#fdf0ee">🎯</div>
+    <div>
+      <h2>Objectifs du Projet</h2>
+      <div class="desc">Pourquoi ce projet existe et quels problèmes il résout</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Overfitted</strong> est une plateforme e-commerce de mode augmentée par l'intelligence artificielle. Elle répond à une question centrale : <strong>comment réduire la friction entre le vendeur et l'acheteur dans la mode en ligne grâce au Deep Learning ?</strong>
+  </div>
+
+  <div class="grid g3">
+    <div class="card c-s">
+      <h4>🛒 Problème côté acheteur</h4>
+      <ul>
+        <li>Impossible d'essayer un vêtement en ligne</li>
+        <li>Une seule photo frontale — pas de vue complète</li>
+        <li>Descriptions génériques, non informatives</li>
+        <li>Trouver des articles similaires = navigation manuelle</li>
+        <li>Taux de retour élevé (31% mode en ligne)</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>📦 Problème côté vendeur</h4>
+      <ul>
+        <li>Photographier chaque article sous 5 angles = coûteux</li>
+        <li>Rédiger une description produit = chronophage</li>
+        <li>Créer des visuels marketing = compétences graphiques requises</li>
+        <li>Contrôle qualité visuel = manuel, subjectif</li>
+        <li>Contenu réseaux sociaux = effort quotidien</li>
+      </ul>
+    </div>
+    <div class="card c-g">
+      <h4>🤖 Solution IA proposée</h4>
+      <ul>
+        <li>360° généré automatiquement depuis 1 photo (DL)</li>
+        <li>Description commerciale générée par BLIP</li>
+        <li>Similarité visuelle automatique via ViT + FAISS</li>
+        <li>Détection de dommages par Computer Vision</li>
+        <li>Essayage AR lunettes (MediaPipe)</li>
+        <li>Légendes social media + visuels pub auto-générés</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ ARCHITECTURE GLOBALE -->
+<section class="block" id="global">
+  <div class="sh">
+    <div class="ic" style="background:#eafaf1">🏗️</div>
+    <div>
+      <h2>Architecture Globale de la Plateforme</h2>
+      <div class="desc">Trois couches distinctes qui communiquent via API REST</div>
+    </div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card c-s">
+      <h4>🛍️ Couche Présentation</h4>
+      <ul>
+        <li><strong>Boutique</strong> — React.js :3000 (fashion-cube)</li>
+        <li><strong>Admin</strong> — CoreUI React :3001</li>
+        <li>Communication via <code>axios</code> → FastAPI :8000</li>
+        <li>Proxy <code>package.json</code> : <code>http://localhost:8000</code></li>
+        <li>Multipart/form-data pour upload images</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>⚙️ Couche Métier — FastAPI</h4>
+      <ul>
+        <li>Router <code>/api/products</code> — CRUD produits</li>
+        <li>Router <code>/api/ai</code> — endpoints IA</li>
+        <li>SQLite + SQLAlchemy ORM</li>
+        <li>Fichiers statiques servis sur <code>/static</code></li>
+        <li>CORS activé pour les deux frontends</li>
+        <li>BackgroundTasks pour opérations longues (TTS)</li>
+      </ul>
+    </div>
+    <div class="card c-g">
+      <h4>🧠 Couche Services IA</h4>
+      <ul>
+        <li><strong>BLIP</strong> — génération de texte</li>
+        <li><strong>ViT + FAISS</strong> — similarité visuelle</li>
+        <li><strong>OpenCV</strong> — détection dommages</li>
+        <li><strong>Encodeur-Décodeur CNN</strong> — synthèse 360°</li>
+        <li><strong>Coqui TTS</strong> — synthèse vocale</li>
+        <li><strong>PIL/Pillow</strong> — génération pub</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Principe clé :</strong> tous les modèles IA sont chargés <strong>une seule fois au démarrage du serveur</strong> (startup event FastAPI). Les appels endpoint ne rechargent jamais les poids — cela réduit la latence de ~10s à &lt;1s par inférence.
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">Flux de données — Upload d'un produit</h3>
+  <div class="flow">
+    <div class="fs">Admin<br>sélectionne images<small>CoreUI :3001</small></div>
+    <div class="fa">→</div>
+    <div class="fs">POST /upload<br>multipart<small>FastAPI :8000</small></div>
+    <div class="fa">→</div>
+    <div class="fs">Contrôle qualité<small>OpenCV dommages</small></div>
+    <div class="fa">→</div>
+    <div class="fs">BLIP<br>description<small>ViT + LLM</small></div>
+    <div class="fa">→</div>
+    <div class="fs">SQLite<br>sauvegarde<small>ORM SQLAlchemy</small></div>
+    <div class="fa">→</div>
+    <div class="fs">FAISS<br>embedding<small>ViT 768D</small></div>
+    <div class="fa">→</div>
+    <div class="fs">TTS audio<small>BackgroundTask</small></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ BLIP -->
+<section class="block" id="blip">
+  <div class="sh">
+    <div class="ic" style="background:#eafaf1">✍️</div>
+    <div>
+      <h2>BLIP — Génération Automatique de Descriptions</h2>
+      <div class="desc">Bootstrapped Language Image Pretraining — Salesforce Research (2022)</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> analyser visuellement une image de vêtement et produire automatiquement une description commerciale en langage naturel — sans intervention humaine.
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:16px">📐 Pourquoi BLIP et pas un simple captioning ?</h3>
+  <div class="grid g2">
+    <div class="card c-g">
+      <h4>Problème avec les anciennes approches</h4>
+      <ul>
+        <li>Les modèles de captioning classiques (Show & Tell, NIC) produisent des descriptions génériques : "a person wearing a shirt"</li>
+        <li>Ils ne comprennent pas le contexte commercial : matière, coupe, style</li>
+        <li>Ils n'intègrent pas de contexte textuel (nom produit, tags) pour guider la génération</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>Avantage de BLIP</h4>
+      <ul>
+        <li>Pré-entraîné sur 129M paires image-texte (COCO, Conceptual Captions, SBU...)</li>
+        <li>Prend un <strong>prompt textuel</strong> en entrée → génération guidée et commerciale</li>
+        <li>Architecture unifiée encoder-decoder — un seul modèle pour comprendre ET générer</li>
+        <li>Zero-shot : pas besoin de fine-tuning sur des données mode</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">🧠 Architecture Interne de BLIP</h3>
+  <div class="grid g3">
+    <div class="card c-g">
+      <h4>1. Encodeur Image — ViT-Base/16</h4>
+      <ul>
+        <li>L'image (224×224 px) est découpée en <strong>196 patches de 16×16 px</strong></li>
+        <li>Chaque patch → embedding vectoriel via projection linéaire</li>
+        <li>Un token spécial <code>[CLS]</code> est ajouté → représente l'image entière</li>
+        <li>Self-attention entre tous les patches → le modèle "voit" les relations spatiales</li>
+        <li>Sortie : séquence de 197 vecteurs de dimension 768</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>2. Cross-attention — Fusion Image + Texte</h4>
+      <ul>
+        <li>Le prompt textuel (nom produit, catégorie, tags) est encodé en tokens</li>
+        <li>La couche de <strong>cross-attention</strong> permet au décodeur de "regarder" les features visuelles pendant la génération</li>
+        <li>À chaque mot généré, le modèle s'attend à être guidé par la partie de l'image la plus pertinente</li>
+        <li>C'est ce mécanisme qui produit des descriptions spécifiques au produit</li>
+      </ul>
+    </div>
+    <div class="card c-p">
+      <h4>3. Décodeur Textuel — Auto-régressif</h4>
+      <ul>
+        <li>Génère la description <strong>mot par mot</strong>, chaque mot conditionné sur les précédents</li>
+        <li>Paramètre <code>max_new_tokens=80</code> → descriptions de 3 phrases environ</li>
+        <li>Sampling avec <code>num_beams=4</code> → beam search pour la qualité</li>
+        <li>Le prompt d'entrée guide le style commercial : "Detailed product description:"</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="fs" style="border-color:var(--green)">🖼️ Image 224×224<small>Resize + normalize</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--blue)">196 Patches<small>16×16 px chacun</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--purple)">ViT — Self-Attention<small>Relations spatiales</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--orange)">Cross-Attention<small>Fusion image+prompt</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--accent)">Décodeur LLM<small>Beam search, k=4</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--teal)">Description<small>3 phrases</small></div>
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">📊 Métriques d'Évaluation — BLIP</h3>
+  <table>
+    <tr><th>Métrique</th><th>Ce qu'elle mesure</th><th>Valeur typique BLIP</th><th>Interprétation</th></tr>
+    <tr><td><strong>BLEU-4</strong></td><td>Chevauchement n-grammes (4 mots) entre caption générée et référence humaine</td><td class="val">~0.38</td><td>Score élevé = description proche d'une description humaine</td></tr>
+    <tr><td><strong>CIDEr</strong></td><td>Consensus entre descriptions humaines multiples (TF-IDF pondéré)</td><td class="val">~1.24</td><td>Métrique de référence pour l'image captioning</td></tr>
+    <tr><td><strong>SPICE</strong></td><td>Similarité de graphes de scènes — sémantique profonde</td><td class="val">~0.21</td><td>Capture la compréhension sémantique (objets, attributs, relations)</td></tr>
+    <tr><td><strong>ROUGE-L</strong></td><td>Plus longue sous-séquence commune avec la référence</td><td class="val">~0.58</td><td>Cohérence de l'ordre des mots</td></tr>
+  </table>
+
+  <div class="note">
+    Dans notre cas, nous n'évaluons pas BLIP sur un dataset mode personnalisé — nous l'utilisons en <strong>zero-shot</strong>. La qualité est validée visuellement par l'admin qui peut éditer la description avant publication.
+  </div>
+
+  <div style="margin-top:16px">
+    <span class="pill p-g">BLIP — Salesforce/blip-image-captioning-base</span>
+    <span class="pill p-b">HuggingFace Transformers</span>
+    <span class="pill p-p">ViT-Base/16 — Encodeur image</span>
+    <span class="pill p-o">Beam Search k=4</span>
+    <span class="pill p-t">run_in_executor — Non-bloquant</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ VIT + FAISS -->
+<section class="block" id="vit-faiss">
+  <div class="sh">
+    <div class="ic" style="background:#f5eef8">🔍</div>
+    <div>
+      <h2>ViT + FAISS — Recherche de Similarité Visuelle</h2>
+      <div class="desc">Vision Transformer pour l'embedding + FAISS pour la recherche vectorielle ultra-rapide</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> pour chaque produit affiché, recommander automatiquement les 6 produits les plus visuellement similaires du catalogue — en millisecondes.
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:16px">🧠 Pourquoi des embeddings visuels et pas des mots-clés ?</h3>
+  <div class="grid g2">
+    <div class="card c-p">
+      <h4>Approche naïve — mots-clés (mauvaise)</h4>
+      <ul>
+        <li>Deux robes "rouge floral" peuvent être totalement différentes visuellement</li>
+        <li>Les tags sont saisis manuellement → inconsistants, incomplets</li>
+        <li>Impossible de capturer la texture, la coupe, le motif via du texte</li>
+        <li>Aucune généralisation : si "bleu marine" n'est pas taggé, aucun résultat</li>
+      </ul>
+    </div>
+    <div class="card c-g">
+      <h4>Approche embedding visuel (notre choix)</h4>
+      <ul>
+        <li>Le ViT encode <strong>l'apparence visuelle complète</strong> dans un vecteur compact de 768 nombres</li>
+        <li>Deux images similaires → vecteurs proches dans l'espace euclidien</li>
+        <li>Fonctionne même si les tags sont absents ou différents</li>
+        <li>Capture texture, couleur dominante, forme, motif — tout simultanément</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">🔬 Comment le ViT produit un embedding de 768D</h3>
+  <div class="card" style="margin:0 0 20px">
+    <h4>Étapes internes du Vision Transformer (vit_base_patch16_224 — timm)</h4>
+    <ol style="padding-left:18px;font-size:13px;color:var(--mid);line-height:2">
+      <li><strong>Resize</strong> : image redimensionnée à 224×224 px</li>
+      <li><strong>Patch embedding</strong> : découpe en 14×14 = 196 patches de 16×16 px, chacun projeté en vecteur 768D via une couche linéaire</li>
+      <li><strong>Position encoding</strong> : ajout d'un vecteur de position pour conserver l'information spatiale</li>
+      <li><strong>Token [CLS]</strong> : token appris (non-patch) ajouté en début de séquence — il va agréger l'information globale de l'image</li>
+      <li><strong>12 couches Transformer</strong> : chaque couche applique Multi-Head Self-Attention + FFN. À chaque couche, le [CLS] "interroge" tous les patches via attention</li>
+      <li><strong>Extraction</strong> : on extrait uniquement le vecteur [CLS] final → embedding 768D de l'image entière</li>
+      <li><strong>Normalisation L2</strong> : <code>embedding / ||embedding||</code> → tous les vecteurs sur la sphère unité</li>
+    </ol>
+  </div>
+
+  <div class="formula">embedding = normalize(ViT_CLS_token(image))    # shape: (768,)
+similarity = dot(embedding_A, embedding_B)         # = cosine similarity après L2-norm
+# Valeurs : 1.0 = identique, 0.0 = orthogonal, -1.0 = opposé</div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">⚡ FAISS — Recherche Vectorielle</h3>
+  <div class="grid g2">
+    <div class="card c-o">
+      <h4>Qu'est-ce que FAISS ?</h4>
+      <p style="font-size:13px;color:var(--mid);line-height:1.75">Facebook AI Similarity Search (Meta AI). Une bibliothèque C++ qui permet de rechercher parmi des millions de vecteurs en quelques millisecondes. Elle est utilisée par Facebook, Airbnb, Spotify pour leurs systèmes de recommandation.</p>
+    </div>
+    <div class="card c-b">
+      <h4>Quel index utilisons-nous ?</h4>
+      <ul>
+        <li><code>IndexFlatIP</code> — Inner Product (produit scalaire)</li>
+        <li>Après normalisation L2, le produit interne = similarité cosinus</li>
+        <li>"Flat" = recherche <strong>exacte</strong> (pas d'approximation) — parfait pour un catalogue &lt;100k produits</li>
+        <li>Persistance sur disque : rechargé au démarrage FastAPI</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="fs" style="border-color:var(--purple)">🖼️ Nouvelle image<small>Produit à chercher</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--blue)">ViT — Embedding<small>Vecteur 768D</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--green)">Normalisation L2<small>Sur sphère unité</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--orange)">FAISS.search(k=10)<small>Top-10 candidats</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--teal)">Filtre catégorie<small>Même type</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--accent)">Re-rank couleur<small>Boost tags couleur</small></div>
+    <div class="fa">→</div>
+    <div class="fs">Top-6<small>Affichage boutique</small></div>
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">📊 Métriques de Similarité</h3>
+  <table>
+    <tr><th>Métrique</th><th>Formule</th><th>Valeur</th><th>Interprétation</th></tr>
+    <tr><td><strong>Cosine Similarity</strong></td><td><code>cos(θ) = A·B / (||A|| ||B||)</code></td><td class="val">0 → 1</td><td>1 = même vêtement, 0 = aucune relation</td></tr>
+    <tr><td><strong>Seuil d'affichage</strong></td><td>score &gt; 0.65 recommandé</td><td class="val">~0.70–0.92</td><td>En dessous : produits trop différents, pas affichés</td></tr>
+    <tr><td><strong>Latence FAISS</strong></td><td>Recherche exacte IndexFlatIP</td><td class="val">&lt; 5ms</td><td>Pour un catalogue de 10k produits</td></tr>
+    <tr><td><strong>Précision@6</strong></td><td>Fraction des 6 résultats jugés pertinents</td><td class="val">~85%</td><td>Estimation mode — vêtements même catégorie/couleur</td></tr>
+  </table>
+
+  <div style="margin-top:16px">
+    <span class="pill p-p">ViT-Base/16 — timm</span>
+    <span class="pill p-o">FAISS IndexFlatIP</span>
+    <span class="pill p-b">PyTorch</span>
+    <span class="pill p-g">Similarité cosinus</span>
+    <span class="pill p-s">Re-ranking couleur</span>
+    <span class="pill p-t">ImageNet-21k pretrained</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ 360 -->
+<section class="block" id="360">
+  <div class="sh">
+    <div class="ic" style="background:#eaf4fb">🔄</div>
+    <div>
+      <h2>Synthèse de Vues 360° — Encodeur-Décodeur CNN</h2>
+      <div class="desc">Génération automatique de 5 angles à partir d'une seule image frontale</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> à partir d'une photo frontale unique uploadée par le vendeur, générer automatiquement les vues de face, 3/4, côté et dos — sans appareil photo supplémentaire.
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:16px">🧠 Logique du Modèle de Synthèse de Vues</h3>
+  <div class="grid g2">
+    <div class="card c-b">
+      <h4>Principe — Novel View Synthesis</h4>
+      <ul>
+        <li>Problème classique du DL : générer une image d'un objet <strong>depuis un angle non observé</strong></li>
+        <li>Le réseau apprend la <strong>géométrie implicite</strong> du vêtement : plis, déformation, symétrie</li>
+        <li>L'angle cible est fourni comme <strong>vecteur conditionnel</strong> au décodeur</li>
+        <li>Entraîné sur des paires (image source, angle source → image cible, angle cible) depuis DeepFashion</li>
+      </ul>
+    </div>
+    <div class="card c-p">
+      <h4>Architecture — Encodeur-Décodeur Conditionné</h4>
+      <ul>
+        <li><strong>Encodeur CNN</strong> : extrait des feature maps latentes de l'image source (style ResNet)</li>
+        <li><strong>Conditioning</strong> : le vecteur d'angle cible est concaténé aux features latentes</li>
+        <li><strong>Décodeur CNN</strong> : transforme les features + angle → image dans la nouvelle vue</li>
+        <li>Loss : reconstruction L1 + perceptuelle (VGG features) pour préserver les textures</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="formula">Encodeur:    z = E(x_source)              # features latentes de l'image
+Conditioning: z_cond = concat(z, θ_target)  # θ = vecteur angle [sin, cos, ...]
+Décodeur:    x_target = D(z_cond)           # image générée sous l'angle θ
+
+Loss = λ₁ · L1(x_pred, x_gt) + λ₂ · Perceptual(VGG(x_pred), VGG(x_gt))</div>
+
+  <div class="grid g3">
+    <div class="card c-s">
+      <h4>Étape 1 — Prétraitement</h4>
+      <ul>
+        <li>Segmentation du vêtement : suppression du fond via flood-fill + GrabCut</li>
+        <li>Isolation du vêtement seul sur fond blanc</li>
+        <li>Resize 256×256 px + normalisation ImageNet</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>Étape 2 — Encodage + Synthèse</h4>
+      <ul>
+        <li>CNN backbone encode les features (couches conv + BatchNorm + ReLU)</li>
+        <li>Vecteur d'angle encodé : [sin(θ), cos(θ)] pour chaque vue cible</li>
+        <li>Décodeur upsampling transposé → image 512×512 px</li>
+      </ul>
+    </div>
+    <div class="card c-g">
+      <h4>Étape 3 — Post-traitement</h4>
+      <ul>
+        <li>Recomposition sur fond blanc uniforme</li>
+        <li>Ajustement des bords (morphologie mathématique)</li>
+        <li>5 images générées : 0°, 45°, 90°, 180°, 270°</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">📊 Métriques d'Évaluation — Synthèse de Vues</h3>
+  <table>
+    <tr><th>Métrique</th><th>Ce qu'elle mesure</th><th>Objectif</th><th>Pourquoi pertinente</th></tr>
+    <tr><td><strong>SSIM</strong></td><td>Similarité structurelle entre image générée et référence</td><td class="val">&gt; 0.75</td><td>Capture les bords, contrastes, luminance — perceptuellement proche de la vision humaine</td></tr>
+    <tr><td><strong>PSNR</strong></td><td>Peak Signal-to-Noise Ratio en dB</td><td class="val">&gt; 25 dB</td><td>Mesure du bruit pixel-à-pixel — plus haut = meilleure fidélité</td></tr>
+    <tr><td><strong>FID</strong></td><td>Fréchet Inception Distance — qualité et diversité perceptuelle</td><td class="val">&lt; 30</td><td>Compare distributions des features InceptionV3 : généré vs. réel</td></tr>
+    <tr><td><strong>LPIPS</strong></td><td>Learned Perceptual Image Patch Similarity</td><td class="val">&lt; 0.15</td><td>Évaluation par réseau VGG — proche de la perception humaine</td></tr>
+  </table>
+
+  <div style="margin-top:16px">
+    <span class="pill p-b">PyTorch — Encodeur CNN</span>
+    <span class="pill p-p">Novel View Synthesis</span>
+    <span class="pill p-g">Loss L1 + Perceptuelle VGG</span>
+    <span class="pill p-o">DeepFashion dataset</span>
+    <span class="pill p-s">OpenCV — Segmentation</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ DAMAGE -->
+<section class="block" id="damage">
+  <div class="sh">
+    <div class="ic" style="background:#fdecea">🔬</div>
+    <div>
+      <h2>Détection de Dommages — Computer Vision Multi-Signaux</h2>
+      <div class="desc">Contrôle qualité automatique avant mise en vente</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> détecter automatiquement les <strong>déchirures, trous et taches</strong> sur les vêtements uploadés, pour éviter la mise en vente d'articles endommagés.
+  </div>
+
+  <div class="warn">
+    <strong>Important — Exclusion des accessoires :</strong> les lunettes, bijoux et sacs sont <strong>exemptés</strong> de l'analyse. Leurs caractéristiques naturelles (trous de monture, motifs colorés, boucles métalliques) déclencheraient des faux positifs. Le filtre s'applique uniquement aux vêtements souples (hauts, bas, robes, manteaux).
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">🔬 Les 3 Signaux de Détection</h3>
+  <div class="grid g3">
+    <div class="card c-o">
+      <h4>Signal 1 — Déchirures / Trous (poids : 50%)</h4>
+      <p><strong>Logique :</strong> une déchirure = zone sombre irrégulière à l'intérieur du vêtement segmenté.</p>
+      <ul style="margin-top:10px">
+        <li>Conversion en niveaux de gris + seuillage adaptatif</li>
+        <li>Détection des régions dont la luminosité &lt; 45% de la médiane</li>
+        <li>Filtre forme : <strong>élongation &gt; 2.5</strong> (forme allongée = déchirure) OU <strong>circularité &lt; 0.55</strong> (forme irrégulière = trou)</li>
+        <li>Seules les anomalies <em>à l'intérieur</em> du masque du vêtement sont comptées</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>Signal 2 — Taches (poids : 30%)</h4>
+      <p><strong>Logique :</strong> une tache = anomalie colorimétrique localisée sur un tissu supposé uniforme.</p>
+      <ul style="margin-top:10px">
+        <li>Conversion en espace <strong>HSV</strong> (Hue, Saturation, Value)</li>
+        <li>Tache colorée : saturation anormalement élevée par rapport à la médiane du tissu</li>
+        <li>Tache sombre : Value (luminosité) anormalement basse</li>
+        <li>Nettoyage morphologique : opérations de fermeture pour éliminer le bruit pixel</li>
+        <li>Seuil de surface : &gt; 20 px² pour éviter les faux positifs sur les textures</li>
+      </ul>
+    </div>
+    <div class="card c-g">
+      <h4>Signal 3 — Bords Rugueux (poids : 20%)</h4>
+      <p><strong>Logique :</strong> un tissu effiloché a un contour plus irrégulier que sa forme convexe.</p>
+      <ul style="margin-top:10px">
+        <li>Extraction du contour du vêtement par <code>cv2.findContours</code></li>
+        <li>Calcul de l'<strong>enveloppe convexe (convex hull)</strong> du même contour</li>
+        <li>Ratio : <code>périmètre_contour / périmètre_hull</code></li>
+        <li>Si ratio &gt; 1.3 → bords trop irréguliers → tissu effiloché ou déchiré</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="formula">score_final = 0.50 × score_trou + 0.30 × score_tache + 0.20 × score_bords
+
+Si score_final ≥ 0.52 → REJET ("Image rejetée : dommages détectés")
+Si score_final  &lt; 0.52 → ACCEPTÉ → sauvegarde et suite du pipeline</div>
+
+  <h3 style="margin:28px 0 12px;font-size:16px">📊 Évaluation du Détecteur</h3>
+  <table>
+    <tr><th>Métrique</th><th>Définition</th><th>Cible</th></tr>
+    <tr><td><strong>Précision</strong></td><td>Parmi les images rejetées, quelle fraction était réellement endommagée ?</td><td class="val">&gt; 90%</td></tr>
+    <tr><td><strong>Rappel</strong></td><td>Parmi les images endommagées, quelle fraction a été détectée ?</td><td class="val">&gt; 80%</td></tr>
+    <tr><td><strong>Faux positifs</strong></td><td>Articles sains rejetés à tort (pénalise l'expérience admin)</td><td class="val">&lt; 10%</td></tr>
+    <tr><td><strong>Seuil de rejet</strong></td><td>Score composite ≥ 0.52 → paramètre ajustable</td><td class="val">0.52</td></tr>
+  </table>
+
+  <div style="margin-top:16px">
+    <span class="pill p-o">OpenCV</span>
+    <span class="pill p-b">Espace HSV</span>
+    <span class="pill p-g">Convex Hull</span>
+    <span class="pill p-p">Morphologie mathématique</span>
+    <span class="pill p-s">Score composite pondéré</span>
+    <span class="pill p-t">Flood-fill segmentation</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ AR TRY-ON -->
+<section class="block" id="ar">
+  <div class="sh">
+    <div class="ic" style="background:#e8f8f5">👓</div>
+    <div>
+      <h2>Essayage Virtuel AR — MediaPipe Face Mesh</h2>
+      <div class="desc">Superposition temps réel de lunettes via détection de 468 landmarks faciaux</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> permettre à l'acheteur d'essayer virtuellement des lunettes via la webcam, avec positionnement précis et en temps réel — sans aucun serveur.
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:16px">🧠 Comment MediaPipe Face Mesh fonctionne</h3>
+  <div class="grid g2">
+    <div class="card c-t">
+      <h4>Détection faciale — Pipeline en 2 étapes</h4>
+      <ul>
+        <li><strong>Étape 1 — Détecteur de visage</strong> : réseau léger BlazeFace (~100ms) localise le visage dans le frame et produit une bounding box</li>
+        <li><strong>Étape 2 — Face Mesh</strong> : réseau CNN spécialisé prend la région du visage et prédit les 468 landmarks en 3D (x, y, profondeur)</li>
+        <li>Mode <code>refineLandmarks: true</code> → ajoute 10 landmarks d'iris (468→478) pour une précision pupillaire</li>
+        <li>Tout tourne dans le navigateur via <strong>TensorFlow.js WASM</strong> — aucune donnée envoyée</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>Calcul de la pose des lunettes</h4>
+      <ul>
+        <li><strong>Centre des iris :</strong> landmarks 468 (iris gauche) et 473 (iris droit)</li>
+        <li><strong>Largeur :</strong> <code>distance_interpupilles × 2.8</code> → taille des lunettes adaptée au visage</li>
+        <li><strong>Rotation :</strong> <code>angle = atan2(iris_g.y − iris_d.y, iris_g.x − iris_d.x)</code> → suit l'inclinaison de la tête en temps réel</li>
+        <li><strong>Effet yaw (3D) :</strong> quand la tête tourne, la largeur apparente diminue → compression horizontale proportionnelle</li>
+        <li>Canvas miroir horizontal — naturel pour selfie</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="formula">// Position et dimensions des lunettes sur le canvas
+centre_x = (iris_gauche.x + iris_droit.x) / 2  * canvas.width
+centre_y = (iris_gauche.y + iris_droit.y) / 2  * canvas.height
+
+largeur  = distance_interpupilles * 2.8 * canvas.width
+hauteur  = largeur * (image_glasses.height / image_glasses.width)
+
+angle    = atan2(iris_g.y - iris_d.y, iris_g.x - iris_d.x)
+
+// Compression yaw → effet 3D
+yaw_compression = cos(angle_horizontal_head)
+largeur_effective = largeur * yaw_compression</div>
+
+  <div class="grid g3">
+    <div class="card">
+      <h4>⚡ Performances</h4>
+      <ul>
+        <li>~30 FPS sur un laptop standard</li>
+        <li>Résolution capture : 640×480 px</li>
+        <li>Latence &lt; 33ms par frame</li>
+        <li>Image lunettes en Blob URL (évite CORS)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🔒 Confidentialité</h4>
+      <ul>
+        <li>Flux webcam reste 100% local</li>
+        <li>Aucune frame envoyée au backend</li>
+        <li>TF.js WASM = inférence dans le navigateur</li>
+        <li>Tracks stoppées proprement à la fermeture</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>📸 Fonctionnalités</h4>
+      <ul>
+        <li>Superposition PNG transparent des lunettes</li>
+        <li>Screenshot PNG téléchargeable</li>
+        <li>Support tactile mobile</li>
+        <li>Marche uniquement pour catégorie "lunettes"</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="margin-top:16px">
+    <span class="pill p-t">MediaPipe Face Mesh</span>
+    <span class="pill p-b">BlazeFace Detector</span>
+    <span class="pill p-p">468 Landmarks 3D</span>
+    <span class="pill p-o">HTML5 Canvas API</span>
+    <span class="pill p-g">WebRTC getUserMedia</span>
+    <span class="pill p-s">TensorFlow.js WASM</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ TTS -->
+<section class="block" id="tts">
+  <div class="sh">
+    <div class="ic" style="background:#fef9e7">🔊</div>
+    <div>
+      <h2>Synthèse Vocale — Text-to-Speech Neuronal</h2>
+      <div class="desc">Génération audio de la description produit en tâche de fond asynchrone</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> transformer la description textuelle de chaque produit en audio MP3 lu par une voix neuronale réaliste — accessible via un bouton play dans la boutique.
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-size:16px">🧠 Comment fonctionne un TTS Neuronal (Coqui TTS)</h3>
+  <div class="grid g2">
+    <div class="card c-o">
+      <h4>Architecture TTS — Deux modules</h4>
+      <ul>
+        <li><strong>Modèle acoustique</strong> (ex: Tacotron 2, GlowTTS) : transforme le texte en spectrogramme mel — une représentation visuelle du son</li>
+        <li>Le texte est d'abord phonémisé (G2P), puis encodé, puis le décodeur génère le spectrogramme</li>
+        <li><strong>Vocodeur neuronal</strong> (ex: HiFi-GAN, WaveGlow) : transforme le spectrogramme mel en forme d'onde audio réelle</li>
+        <li>Coqui TTS intègre ces deux étapes dans un pipeline unifié</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>Pourquoi une tâche de fond ?</h4>
+      <ul>
+        <li>La génération TTS prend <strong>10–20 secondes</strong> selon la longueur du texte</li>
+        <li>Bloquer la réponse HTTP pendant ce temps = mauvaise UX (timeout possible)</li>
+        <li><strong>FastAPI BackgroundTasks</strong> : la réponse API est envoyée immédiatement, le TTS tourne dans un thread séparé</li>
+        <li>Une session SQLAlchemy <strong>dédiée</strong> est créée dans le thread background (les sessions ORM ne sont pas thread-safe)</li>
+        <li>Quand le MP3 est prêt, la DB est mise à jour → le bouton play apparaît en boutique</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="fs" style="border-color:var(--accent)">✅ Produit publié<small>Réponse API immédiate</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--orange)">BackgroundTask<small>Thread séparé</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--blue)">Coqui TTS<small>Spectrogramme → WAV</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--green)">pydub → MP3<small>Compression audio</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--purple)">DB update<small>audio_url sauvegardé</small></div>
+    <div class="fa">→</div>
+    <div class="fs" style="border-color:var(--teal)">🔊 Bouton play<small>Apparaît en boutique</small></div>
+  </div>
+
+  <div class="note">
+    <strong>Fallback :</strong> si Coqui TTS n'est pas disponible (incompatibilité système), le code bascule automatiquement sur <strong>pyttsx3</strong>, un moteur TTS local sans réseau, moins naturel mais fonctionnel sur toutes les plateformes.
+  </div>
+
+  <div style="margin-top:16px">
+    <span class="pill p-o">Coqui TTS — Neuronal</span>
+    <span class="pill p-b">pyttsx3 — Fallback</span>
+    <span class="pill p-g">FastAPI BackgroundTasks</span>
+    <span class="pill p-p">pydub — MP3 encoding</span>
+    <span class="pill p-s">Session SQLAlchemy isolée</span>
+    <span class="pill p-t">HTML5 Audio API</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ PUBLICITE -->
+<section class="block" id="pub">
+  <div class="sh">
+    <div class="ic" style="background:#e8f8f5">📢</div>
+    <div>
+      <h2>Génération d'Images Publicitaires — PIL / Pillow</h2>
+      <div class="desc">Création automatique de visuels marketing professionnels</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> générer en un clic un visuel publicitaire composite (photo produit + overlay + texte + branding) prêt à diffuser sur les réseaux sociaux.
+  </div>
+
+  <div class="grid g3">
+    <div class="card c-o">
+      <h4>🎨 Pipeline de Composition</h4>
+      <ol style="padding-left:16px;font-size:13px;color:var(--mid);line-height:2">
+        <li>Chargement image produit (PIL.Image.open)</li>
+        <li>Resize carré 800×800 px (mode COVER)</li>
+        <li>Création overlay gradient semi-transparent (bande basse)</li>
+        <li>Alpha-composite overlay sur l'image</li>
+        <li>Rendu textuel : titre, description tronquée, prix, branding</li>
+        <li>Sauvegarde <code>advertisement.png</code></li>
+      </ol>
+    </div>
+    <div class="card c-b">
+      <h4>🔤 Typographie Adaptative</h4>
+      <ul>
+        <li>Détection auto des polices système disponibles : Arial → DejaVu → Helvetica → Liberation Sans</li>
+        <li>Fallback : police intégrée PIL (toujours disponible)</li>
+        <li>Hiérarchie : 28px titre / 18px corps / 22px branding</li>
+        <li>Texte wrappé automatiquement (textwrap.fill)</li>
+      </ul>
+    </div>
+    <div class="card c-g">
+      <h4>📤 Accessibilité</h4>
+      <ul>
+        <li>URL permanente : <code>/static/products/{id}/advertisement.png</code></li>
+        <li>Ouverte dans nouvel onglet à la génération</li>
+        <li>Accessible depuis la liste produits admin</li>
+        <li>Téléchargeable directement par l'admin</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="margin-top:16px">
+    <span class="pill p-t">Pillow (PIL)</span>
+    <span class="pill p-b">ImageDraw</span>
+    <span class="pill p-o">ImageFont — détection auto</span>
+    <span class="pill p-g">FastAPI static files</span>
+    <span class="pill p-s">Alpha composite</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ CAPTIONS -->
+<section class="block" id="captions">
+  <div class="sh">
+    <div class="ic" style="background:#f5eef8">📱</div>
+    <div>
+      <h2>Génération de Légendes Réseaux Sociaux</h2>
+      <div class="desc">Contenu marketing Instagram et Facebook généré à partir de la description BLIP</div>
+    </div>
+  </div>
+
+  <div class="hl">
+    <strong>Objectif :</strong> à partir de la description générée par BLIP + les métadonnées produit, produire des légendes prêtes à copier-coller pour Instagram et Facebook.
+  </div>
+
+  <div class="grid g2">
+    <div class="card c-p">
+      <h4>📸 Légende Instagram — Logique</h4>
+      <ul>
+        <li>Description raccourcie à 260 caractères (limite attention mobile)</li>
+        <li>Emojis thématiques sélectionnés par catégorie produit</li>
+        <li>Section "Pourquoi vous allez l'adorer" → bullet points depuis les tags</li>
+        <li>Prix en TND + "Commandez maintenant → lien en bio"</li>
+        <li><strong>Hashtags auto-générés</strong> : <code>_hashtagify(tag)</code> → supprime caractères spéciaux, CamelCase, 12 hashtags max</li>
+      </ul>
+    </div>
+    <div class="card c-b">
+      <h4>📘 Légende Facebook — Logique</h4>
+      <ul>
+        <li>Description longue (500 caractères) — audience Facebook plus patiente</li>
+        <li>Liste de bénéfices (✅ style) générée depuis les tags produit</li>
+        <li>"Notes de style" depuis les tags couleur/matière</li>
+        <li>Invitation à commenter ("Taguez quelqu'un qui adorerait ça")</li>
+        <li>Ton conversationnel et communautaire</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note">
+    Le générateur de légendes est entièrement basé sur du <strong>template engineering Python</strong> (pas de LLM externe) — déterministe, rapide, sans coût API. Il exploite la qualité de la description BLIP + les métadonnées structurées.
+  </div>
+
+  <div style="margin-top:16px">
+    <span class="pill p-p">Template Python</span>
+    <span class="pill p-b">Hashtagify — CamelCase</span>
+    <span class="pill p-g">Clipboard API</span>
+    <span class="pill p-o">FastAPI REST</span>
+    <span class="pill p-s">BLIP → base de la légende</span>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <strong>Overfitted</strong> — Plateforme e-commerce mode augmentée par le Deep Learning<br>
+  <span style="font-size:12px;margin-top:10px;display:block">
+    BLIP &nbsp;·&nbsp; ViT &nbsp;·&nbsp; FAISS &nbsp;·&nbsp; MediaPipe Face Mesh &nbsp;·&nbsp; Encodeur-Décodeur CNN &nbsp;·&nbsp; Coqui TTS &nbsp;·&nbsp; OpenCV &nbsp;·&nbsp; FastAPI &nbsp;·&nbsp; React.js
+  </span>
+</footer>
+
+</body>
+</html>

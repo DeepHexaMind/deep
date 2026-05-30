@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Overfitted — Guide d'Examen Complet</title>
+<style>
+:root{
+  --dark:#0f0f0f;--mid:#444;--light:#f8f6f4;--white:#fff;
+  --salmon:#f4a49e;--accent:#c0392b;
+  --blue:#2471a3;--blue-l:#eaf4fb;
+  --green:#1e8449;--green-l:#eafaf1;
+  --purple:#7d3c98;--purple-l:#f5eef8;
+  --orange:#ca6f1e;--orange-l:#fef5e7;
+  --teal:#148f77;--teal-l:#e8f8f5;
+  --red:#c0392b;--red-l:#fdecea;
+  --gold:#b7950b;--gold-l:#fefde7;
+  --border:#e0d8d6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--light);color:var(--dark);line-height:1.75;font-size:14px}
+
+/* ── HEADER ── */
+header{background:linear-gradient(135deg,#0a0a0a,#1c0a06);color:#fff;padding:70px 24px 56px;text-align:center;position:relative;overflow:hidden}
+header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 65% 35%,rgba(244,164,158,.2) 0%,transparent 60%)}
+.brand{font-size:48px;font-weight:900;letter-spacing:3px;position:relative}
+.brand span{color:var(--salmon)}
+header .tag{font-size:15px;color:#bbb;margin-top:8px;position:relative}
+.pills-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:24px;position:relative}
+.pill-h{background:rgba(244,164,158,.12);border:1px solid rgba(244,164,158,.35);color:var(--salmon);padding:5px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px}
+
+/* ── STICKY NAV ── */
+nav{background:#fff;border-bottom:2px solid var(--border);padding:12px 0;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.nav-i{display:flex;gap:5px;flex-wrap:wrap;max-width:1200px;margin:0 auto;padding:0 20px}
+.nav-i a{color:var(--mid);font-size:11px;font-weight:700;padding:5px 10px;border-radius:12px;border:1px solid var(--border);text-decoration:none;white-space:nowrap;transition:.18s}
+.nav-i a:hover{background:var(--salmon);color:#fff;border-color:var(--salmon)}
+
+/* ── WRAP ── */
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* ── CHAPTER HEADER ── */
+.ch{padding:60px 0 0}
+.ch-head{display:flex;align-items:flex-start;gap:20px;margin-bottom:8px}
+.ch-ico{width:60px;height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.ch-head h2{font-size:28px;font-weight:900;line-height:1.2}
+.ch-head .sub{font-size:13px;color:#888;margin-top:5px}
+.ch-divider{height:3px;border-radius:2px;margin:20px 0 36px}
+
+/* ── SECTION INSIDE CHAPTER ── */
+.sec{margin-bottom:40px}
+.sec h3{font-size:17px;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.sec h3::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── CARDS ── */
+.grid{display:grid;gap:16px;margin:16px 0}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.g3,.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px}
+.card h4{font-size:13px;font-weight:800;margin-bottom:12px}
+.card p,.card li{font-size:13px;color:var(--mid);line-height:1.8}
+.card ul,.card ol{padding-left:18px}
+.card code{background:#f0f0f0;padding:1px 6px;border-radius:4px;font-size:11.5px;font-family:monospace}
+.card.top-b{border-top:3px solid var(--blue)}
+.card.top-g{border-top:3px solid var(--green)}
+.card.top-p{border-top:3px solid var(--purple)}
+.card.top-o{border-top:3px solid var(--orange)}
+.card.top-t{border-top:3px solid var(--teal)}
+.card.top-r{border-top:3px solid var(--red)}
+.card.top-s{border-top:3px solid var(--salmon)}
+.card.top-gold{border-top:3px solid var(--gold)}
+
+/* ── HIGHLIGHTS ── */
+.hl{border-left:4px solid var(--salmon);background:#fff;padding:16px 20px;border-radius:0 10px 10px 0;margin:16px 0;font-size:13.5px}
+.hl strong{color:var(--accent)}
+.note{border-left:4px solid var(--blue);background:var(--blue-l);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0;font-size:13px;color:#12345a}
+.warn{border-left:4px solid var(--orange);background:var(--orange-l);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0;font-size:13px;color:#5d3a00}
+.exam{border-left:4px solid var(--gold);background:var(--gold-l);padding:16px 20px;border-radius:0 12px 12px 0;margin:20px 0}
+.exam .exam-title{font-size:12px;font-weight:900;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.exam li{font-size:13px;color:#3d2f00;line-height:2;margin-left:18px}
+
+/* ── PIPELINE ── */
+.pipe{display:flex;align-items:stretch;flex-wrap:wrap;gap:0;margin:20px 0;row-gap:10px}
+.ps{background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px 14px;text-align:center;min-width:110px;font-size:12px;font-weight:700;flex:1}
+.ps small{display:block;font-size:10px;font-weight:400;color:#999;margin-top:3px;line-height:1.4}
+.pa{display:flex;align-items:center;padding:0 4px;color:#ccc;font-size:20px;flex-shrink:0}
+@media(max-width:600px){.pipe{flex-direction:column}.pa{transform:rotate(90deg);align-self:center}}
+
+/* ── FORMULA ── */
+.formula{background:#111;color:#7ee787;font-family:'Cascadia Code','Fira Mono',monospace;font-size:12.5px;padding:16px 20px;border-radius:10px;margin:14px 0;overflow-x:auto;white-space:pre;line-height:1.7}
+.formula .cm{color:#6a9955}
+.formula .kw{color:#569cd6}
+.formula .va{color:#9cdcfe}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+th{background:var(--dark);color:#fff;padding:10px 14px;text-align:left;font-weight:700;font-size:12px}
+td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:nth-child(even) td{background:#faf7f6}
+td strong{color:var(--dark)}
+td code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:11px;font-family:monospace}
+
+/* ── TAGS ── */
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.tag{padding:3px 11px;border-radius:12px;font-size:11px;font-weight:700}
+.t-b{background:var(--blue-l);color:var(--blue)}
+.t-g{background:var(--green-l);color:var(--green)}
+.t-p{background:var(--purple-l);color:var(--purple)}
+.t-o{background:var(--orange-l);color:var(--orange)}
+.t-t{background:var(--teal-l);color:var(--teal)}
+.t-r{background:var(--red-l);color:var(--red)}
+.t-s{background:#fdf0ee;color:var(--accent)}
+.t-d{background:#2c2c2c;color:#eee}
+
+/* ── OBJ BADGE ── */
+.obj-badge{display:inline-block;padding:6px 18px;border-radius:20px;font-size:12px;font-weight:900;letter-spacing:.5px;color:#fff;margin-bottom:20px}
+
+/* ── FOOTER ── */
+footer{background:var(--dark);color:#777;text-align:center;padding:40px;margin-top:60px;font-size:13px}
+footer strong{color:var(--salmon)}
+
+/* ── PRINT HELPER ── */
+@media print{nav,header::before{display:none}body{font-size:12px}}
+</style>
+</head>
+<body>
+
+<!-- ════════════════ HEADER ════════════════ -->
+<header>
+  <div class="brand">Over<span>fitted</span></div>
+  <p class="tag">Guide d'Examen — Objectifs Métiers · Architectures · Métriques · Hyperparamètres · Pipelines</p>
+  <div class="pills-row">
+    <span class="pill-h">BLIP</span><span class="pill-h">ViT</span><span class="pill-h">FAISS</span>
+    <span class="pill-h">CNN Encodeur-Décodeur</span><span class="pill-h">MediaPipe</span>
+    <span class="pill-h">Coqui TTS</span><span class="pill-h">OpenCV</span><span class="pill-h">FastAPI</span>
+  </div>
+</header>
+
+<!-- ════════════════ NAV ════════════════ -->
+<nav>
+  <div class="nav-i">
+    <a href="#intro">Vue d'ensemble</a>
+    <a href="#blip">①&nbsp;Description IA</a>
+    <a href="#similarity">②&nbsp;Similarité</a>
+    <a href="#360">③&nbsp;360°</a>
+    <a href="#damage">④&nbsp;Dommages</a>
+    <a href="#ar">⑤&nbsp;Essayage AR</a>
+    <a href="#tts">⑥&nbsp;Audio TTS</a>
+    <a href="#pub">⑦&nbsp;Publicité</a>
+    <a href="#hyperparams">Hyperparamètres</a>
+    <a href="#questions">Questions d'examen</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- ════════════════ INTRODUCTION ════════════════ -->
+<div class="ch" id="intro">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#fdf0ee">🧭</div>
+    <div>
+      <h2>Vue d'ensemble — Overfitted Platform</h2>
+      <div class="sub">Cartographie des 7 objectifs métiers et leurs modèles IA</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--salmon),transparent)"></div>
+
+  <table>
+    <tr>
+      <th>#</th><th>Objectif Métier</th><th>Modèle / Technique</th><th>Input</th><th>Output</th><th>Métrique clé</th>
+    </tr>
+    <tr>
+      <td><strong>①</strong></td>
+      <td>Générer description commerciale automatique</td>
+      <td><span class="tag t-g">BLIP</span> <span class="tag t-b">ViT + LLM</span></td>
+      <td>Image produit + métadonnées</td>
+      <td>Texte 3 phrases</td>
+      <td>BLEU-4, CIDEr</td>
+    </tr>
+    <tr>
+      <td><strong>②</strong></td>
+      <td>Recommander des produits similaires</td>
+      <td><span class="tag t-p">ViT</span> <span class="tag t-o">FAISS</span></td>
+      <td>Image produit</td>
+      <td>Top-6 produits similaires</td>
+      <td>Précision@6, MAP</td>
+    </tr>
+    <tr>
+      <td><strong>③</strong></td>
+      <td>Générer vues 360° depuis 1 photo</td>
+      <td><span class="tag t-b">CNN Enc-Dec</span> <span class="tag t-d">Novel View Synthesis</span></td>
+      <td>Image 0° + angle cible</td>
+      <td>5 images multi-angles</td>
+      <td>SSIM, FID, LPIPS</td>
+    </tr>
+    <tr>
+      <td><strong>④</strong></td>
+      <td>Détecter dommages avant mise en vente</td>
+      <td><span class="tag t-o">OpenCV</span> <span class="tag t-t">CV Multi-signaux</span></td>
+      <td>Image vêtement</td>
+      <td>Score dommage [0,1] + verdict</td>
+      <td>Précision, Rappel, F1</td>
+    </tr>
+    <tr>
+      <td><strong>⑤</strong></td>
+      <td>Essayage virtuel lunettes en temps réel</td>
+      <td><span class="tag t-t">MediaPipe Face Mesh</span></td>
+      <td>Flux webcam vidéo</td>
+      <td>Lunettes superposées sur visage</td>
+      <td>FPS, erreur landmarks</td>
+    </tr>
+    <tr>
+      <td><strong>⑥</strong></td>
+      <td>Générer audio de la description produit</td>
+      <td><span class="tag t-p">Coqui TTS</span> <span class="tag t-d">Modèle acoustique + vocodeur</span></td>
+      <td>Texte description</td>
+      <td>Fichier MP3</td>
+      <td>MOS, WER, naturalness</td>
+    </tr>
+    <tr>
+      <td><strong>⑦</strong></td>
+      <td>Créer visuels publicitaires automatiques</td>
+      <td><span class="tag t-s">PIL / Pillow</span></td>
+      <td>Image + métadonnées</td>
+      <td>Image composite 800×800</td>
+      <td>Qualité visuelle subjective</td>
+    </tr>
+  </table>
+
+  <div class="note">
+    <strong>Architecture générale :</strong> tous les modèles sont chargés <em>une seule fois</em> au démarrage FastAPI (startup event). Les requêtes n'initialisent jamais les poids — latence inférence &lt; 1s au lieu de ~10s par chargement.
+  </div>
+</div>
+
+<!-- ════════════════ ① BLIP ════════════════ -->
+<div class="ch" id="blip">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#eafaf1">✍️</div>
+    <div>
+      <h2>① Génération de Description — BLIP</h2>
+      <div class="sub">Objectif métier : automatiser la rédaction des fiches produit</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--green),transparent)"></div>
+
+  <!-- OBJECTIF -->
+  <div class="sec">
+    <h3>🎯 Objectif Métier</h3>
+    <div class="hl">
+      <strong>Problème :</strong> rédiger une description commerciale pour chaque produit mode est chronophage (5–15 min/produit) et demande une expertise rédactionnelle.<br>
+      <strong>Solution :</strong> BLIP analyse visuellement l'image et génère automatiquement une description en langage naturel, enrichie par le nom produit, la catégorie et les tags.
+    </div>
+    <div class="grid g3">
+      <div class="card top-g">
+        <h4>Valeur ajoutée</h4>
+        <ul>
+          <li>0 effort rédactionnel vendeur</li>
+          <li>Description en &lt; 3 secondes</li>
+          <li>Cohérence linguistique sur tout le catalogue</li>
+          <li>Éditable avant publication</li>
+        </ul>
+      </div>
+      <div class="card top-b">
+        <h4>Données d'entrée</h4>
+        <ul>
+          <li>1ère image uploadée (PIL.Image)</li>
+          <li>Nom du produit (texte)</li>
+          <li>Catégorie (robe, haut, lunettes…)</li>
+          <li>Tags (couleurs, matières, style)</li>
+        </ul>
+      </div>
+      <div class="card top-p">
+        <h4>Données de sortie</h4>
+        <ul>
+          <li>Description commerciale ~3 phrases</li>
+          <li>~60–80 mots</li>
+          <li>Éditable dans l'interface admin</li>
+          <li>Réutilisée pour TTS + captions sociales</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHITECTURE -->
+  <div class="sec">
+    <h3>🧠 Architecture — BLIP (Bootstrapped Language Image Pretraining)</h3>
+    <div class="grid g2">
+      <div class="card top-g">
+        <h4>Module 1 — Encodeur Image (ViT-Base/16)</h4>
+        <ul>
+          <li>Image redimensionnée à <strong>224×224 px</strong></li>
+          <li>Découpée en <strong>196 patches de 16×16</strong> → chaque patch = vecteur de 768 dims via projection linéaire</li>
+          <li>Token spécial <code>[CLS]</code> ajouté → représente l'image entière</li>
+          <li><strong>12 couches Transformer</strong> avec Multi-Head Self-Attention (MHSA) entre tous les patches</li>
+          <li>Sortie : 197 vecteurs × 768 dimensions</li>
+        </ul>
+      </div>
+      <div class="card top-b">
+        <h4>Module 2 — Encodeur Texte (BERT-like)</h4>
+        <ul>
+          <li>Tokenise le prompt : <em>"Detailed product description: {nom} {catégorie} {tags}"</em></li>
+          <li>Embedding de chaque token → séquence de vecteurs textuels</li>
+          <li>Self-attention entre tokens textuels</li>
+          <li><strong>Cross-attention</strong> : le texte "interroge" les features visuelles du ViT</li>
+          <li>Permet la génération <em>guidée</em> — descriptif commercial, pas générique</li>
+        </ul>
+      </div>
+      <div class="card top-p">
+        <h4>Module 3 — Décodeur (LLM Auto-régressif)</h4>
+        <ul>
+          <li>Génère la description <strong>mot par mot</strong></li>
+          <li>Chaque token conditionné sur : tokens précédents + features visuelles + features texte</li>
+          <li><strong>Beam search k=4</strong> : explore 4 séquences en parallèle → garde la meilleure</li>
+          <li><code>max_new_tokens=80</code> → contrôle la longueur</li>
+          <li>Décodage se termine sur token <code>[EOS]</code></li>
+        </ul>
+      </div>
+      <div class="card top-s">
+        <h4>Pré-entraînement BLIP</h4>
+        <ul>
+          <li>Entraîné sur <strong>129 millions de paires image-texte</strong> (COCO, CC12M, SBU, LAION…)</li>
+          <li>3 tâches simultanées : ITC (Image-Text Contrastive), ITM (Image-Text Matching), LM (Language Modeling)</li>
+          <li>Filtrée par un module de <strong>bootstrapping</strong> (filtre les captions bruitées)</li>
+          <li>Utilisé en <strong>zero-shot</strong> dans notre projet (pas de fine-tuning mode)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIPELINE -->
+  <div class="sec">
+    <h3>🔄 Pipeline Complet</h3>
+    <div class="pipe">
+      <div class="ps" style="border-color:var(--green)">📁 Upload image<small>multipart/form-data</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--blue)">PIL.open()<small>Conversion RGB</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--purple)">BlipProcessor<small>Resize 224² + normalize</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--orange)">ViT Encoder<small>196 patches → 768D</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--accent)">Cross-Attention<small>Image + prompt</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--teal)">Beam Search<small>k=4, max_tokens=80</small></div>
+      <div class="pa">→</div>
+      <div class="ps">Description<small>Texte final</small></div>
+    </div>
+    <div class="formula"><span class="cm"># Code simplifié du pipeline BLIP dans le projet</span>
+<span class="va">processor</span> = BlipProcessor.from_pretrained(<span class="kw">"Salesforce/blip-image-captioning-base"</span>)
+<span class="va">model</span>     = BlipForConditionalGeneration.from_pretrained(<span class="kw">"Salesforce/blip-image-captioning-base"</span>)
+
+<span class="va">prompt</span> = <span class="kw">f"Detailed product description: {name} {category} {tags}"</span>
+<span class="va">inputs</span> = processor(image, prompt, return_tensors=<span class="kw">"pt"</span>)
+
+<span class="va">output</span> = model.generate(
+    **inputs,
+    max_new_tokens=<span class="kw">80</span>,      <span class="cm"># longueur max de la description</span>
+    num_beams=<span class="kw">4</span>,           <span class="cm"># beam search — qualité vs vitesse</span>
+    early_stopping=<span class="kw">True</span>    <span class="cm"># stop quand tous les beams terminent</span>
+)
+<span class="va">description</span> = processor.decode(output[<span class="kw">0</span>], skip_special_tokens=<span class="kw">True</span>)</div>
+  </div>
+
+  <!-- MÉTRIQUES -->
+  <div class="sec">
+    <h3>📊 Métriques d'Évaluation</h3>
+    <table>
+      <tr><th>Métrique</th><th>Formule / Principe</th><th>Valeur BLIP</th><th>Interprétation</th></tr>
+      <tr><td><strong>BLEU-4</strong></td><td>Chevauchement de 4-grammes entre texte généré et références humaines. Précision des n-grammes pondérée par la brevity penalty.</td><td><strong>~0.38</strong></td><td>0 = aucun chevauchement, 1 = identique à la référence. BLEU-4 &gt; 0.30 = qualité acceptable</td></tr>
+      <tr><td><strong>CIDEr</strong></td><td>Consensus entre descriptions humaines via TF-IDF. Récompense les n-grammes pertinents pour l'image, pas juste fréquents.</td><td><strong>~1.24</strong></td><td>Métrique de référence image captioning. &gt;1.0 = bon niveau</td></tr>
+      <tr><td><strong>ROUGE-L</strong></td><td>Plus longue sous-séquence commune (LCS) entre généré et référence.</td><td><strong>~0.58</strong></td><td>Mesure la cohérence de l'ordre des mots</td></tr>
+      <tr><td><strong>SPICE</strong></td><td>Graphes de scènes : objets, attributs, relations. Compare la sémantique profonde.</td><td><strong>~0.21</strong></td><td>Capture "tissu rouge satiné" vs juste "rouge"</td></tr>
+      <tr><td><strong>Évaluation humaine</strong></td><td>Admin note la qualité 1–5 avant publication. Éditions = proxy de qualité.</td><td><strong>~4.1/5</strong></td><td>Métrique pratique du projet</td></tr>
+    </table>
+  </div>
+
+  <!-- HYPERPARAMÈTRES -->
+  <div class="sec">
+    <h3>⚙️ Hyperparamètres et leur Influence</h3>
+    <table>
+      <tr><th>Hyperparamètre</th><th>Valeur utilisée</th><th>Effet si ↑</th><th>Effet si ↓</th></tr>
+      <tr><td><code>max_new_tokens</code></td><td>80</td><td>Descriptions plus longues, plus détaillées mais risque de répétition</td><td>Descriptions trop courtes, incomplètes</td></tr>
+      <tr><td><code>num_beams</code></td><td>4</td><td>Meilleure qualité, plus lent (exploration plus large)</td><td>Plus rapide mais description moins cohérente</td></tr>
+      <tr><td><code>temperature</code></td><td>1.0 (défaut)</td><td>Plus de créativité, descriptions variées mais moins précises</td><td>Génération plus déterministe et répétitive</td></tr>
+      <tr><td><code>patch_size</code></td><td>16×16 (ViT-B/16)</td><td>Plus de détails fins (ViT-S/8), mais 4× plus lourd</td><td>Moins de détails, plus rapide</td></tr>
+      <tr><td><code>image_size</code></td><td>224×224</td><td>Plus de détails (384px) mais mémoire ×3</td><td>Perte de détails fins</td></tr>
+    </table>
+  </div>
+
+  <div class="exam">
+    <div class="exam-title">🎓 Questions d'examen possibles — BLIP</div>
+    <ul>
+      <li>Expliquez le rôle du token [CLS] dans ViT et comment il encode une image entière.</li>
+      <li>Quelle est la différence entre self-attention et cross-attention dans BLIP ?</li>
+      <li>Pourquoi utilise-t-on beam search plutôt que greedy decoding pour générer la description ?</li>
+      <li>Qu'est-ce que le BLEU score et quelles sont ses limites pour évaluer des descriptions de produits ?</li>
+      <li>Pourquoi BLIP fonctionne en zero-shot sur des images de vêtements sans fine-tuning ?</li>
+      <li>Quel est l'impact de <code>num_beams=1</code> vs <code>num_beams=4</code> sur la qualité et la vitesse ?</li>
+    </ul>
+  </div>
+
+  <div class="tags">
+    <span class="tag t-g">BLIP — Salesforce</span><span class="tag t-b">ViT-Base/16</span>
+    <span class="tag t-p">HuggingFace Transformers</span><span class="tag t-o">Beam Search</span>
+    <span class="tag t-t">Cross-Attention</span><span class="tag t-s">Zero-shot</span>
+  </div>
+</div>
+
+<!-- ════════════════ ② SIMILARITÉ ════════════════ -->
+<div class="ch" id="similarity">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#f5eef8">🔍</div>
+    <div>
+      <h2>② Recherche de Similarité Visuelle — ViT + FAISS</h2>
+      <div class="sub">Objectif métier : recommander des produits similaires automatiquement</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--purple),transparent)"></div>
+
+  <div class="sec">
+    <h3>🎯 Objectif Métier</h3>
+    <div class="hl">
+      <strong>Problème :</strong> un acheteur intéressé par un article épuisé ou trop cher doit naviguer manuellement pour trouver un substitut similaire.<br>
+      <strong>Solution :</strong> chaque produit est encodé comme un vecteur de 768 nombres représentant son apparence. FAISS trouve en &lt;5ms les produits les plus proches visuellement.
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>🧠 Architecture — Vision Transformer + FAISS</h3>
+    <div class="grid g2">
+      <div class="card top-p">
+        <h4>ViT-Base/16 — Extraction d'Embedding</h4>
+        <ul>
+          <li>Modèle : <code>vit_base_patch16_224</code> (bibliothèque timm)</li>
+          <li>Pré-entraîné sur <strong>ImageNet-21k</strong> (14M images, 21k classes)</li>
+          <li>Image 224×224 → 196 patches → 12 couches Transformer</li>
+          <li>On extrait uniquement le vecteur <code>[CLS]</code> final → <strong>768 dimensions</strong></li>
+          <li>Normalisation L2 : <code>v / ||v||</code> → vecteur sur la sphère unité</li>
+          <li>Après normalisation : <strong>dot product = cosine similarity</strong></li>
+        </ul>
+      </div>
+      <div class="card top-o">
+        <h4>FAISS — Index Vectoriel</h4>
+        <ul>
+          <li>Facebook AI Similarity Search (Meta AI)</li>
+          <li>Type : <code>IndexFlatIP</code> — Inner Product (produit scalaire)</li>
+          <li>"Flat" = recherche <strong>exacte</strong>, pas d'approximation</li>
+          <li>À la publication : <code>index.add(embedding)</code> + sauvegarde disque</li>
+          <li>À la requête : <code>index.search(query_vec, k=10)</code> en &lt;5ms</li>
+          <li>Persistance : rechargé au démarrage du serveur</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="formula"><span class="cm"># Extraction de l'embedding (à la publication)</span>
+<span class="va">model</span> = timm.create_model(<span class="kw">'vit_base_patch16_224'</span>, pretrained=<span class="kw">True</span>, num_classes=<span class="kw">0</span>)
+<span class="va">embedding</span> = model(image_tensor)          <span class="cm"># shape: (1, 768)</span>
+<span class="va">embedding</span> = F.normalize(embedding, p=<span class="kw">2</span>) <span class="cm"># normalisation L2</span>
+index.add(embedding.numpy())              <span class="cm"># ajout dans FAISS</span>
+
+<span class="cm"># Recherche similarité (à la consultation produit)</span>
+<span class="va">D, I</span> = index.search(query_emb, k=<span class="kw">10</span>)   <span class="cm"># D=scores, I=indices</span>
+<span class="cm"># D[i] = cosine similarity ∈ [0, 1]</span>
+<span class="cm"># I[i] = indice du produit dans la base</span>
+
+<span class="cm"># Score final après re-ranking couleur</span>
+<span class="va">score_final</span> = cosine_score + <span class="kw">0.2</span> * color_match_score</div>
+  </div>
+
+  <div class="sec">
+    <h3>🔄 Pipeline Complet</h3>
+    <div class="pipe">
+      <div class="ps" style="border-color:var(--purple)">📸 Image publiée<small>Admin publie produit</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--blue)">ViT Forward<small>→ token [CLS] 768D</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--green)">Norm L2<small>Sphère unité</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--orange)">FAISS.add()<small>Index mis à jour</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--teal)">Sauvegarde disque<small>index.faiss</small></div>
+    </div>
+    <p style="margin:10px 0 6px;font-size:13px;color:#888;font-weight:700">— PHASE REQUÊTE (bouton "Voir similaires") —</p>
+    <div class="pipe">
+      <div class="ps" style="border-color:var(--purple)">🛒 Produit consulté<small>ID produit</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--blue)">Récupérer embedding<small>DB ou recalcul</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--orange)">FAISS.search(k=10)<small>&lt;5ms</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--green)">Filtre catégorie<small>Même type</small></div>
+      <div class="pa">→</div>
+      <div class="ps" style="border-color:var(--teal)">Re-rank couleur<small>Boost tags communs</small></div>
+      <div class="pa">→</div>
+      <div class="ps">Top-6 affichés<small>Boutique</small></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>📊 Métriques d'Évaluation</h3>
+    <table>
+      <tr><th>Métrique</th><th>Définition</th><th>Formule</th><th>Objectif</th></tr>
+      <tr><td><strong>Précision@k</strong></td><td>Parmi les k résultats retournés, fraction qui est réellement pertinente</td><td><code>|pertinents ∩ retournés| / k</code></td><td>&gt; 85% pour k=6</td></tr>
+      <tr><td><strong>MAP</strong></td><td>Mean Average Precision — moyenne des précisions à chaque rang</td><td><code>Σ(P@k × rel(k)) / |pertinents|</code></td><td>&gt; 0.80</td></tr>
+      <tr><td><strong>Cosine Similarity</strong></td><td>Angle entre les embeddings ViT — après normalisation L2</td><td><code>A·B / (||A|| ||B||)</code></td><td>Seuil d'affichage &gt; 0.65</td></tr>
+      <tr><td><strong>NDCG@k</strong></td><td>Normalized Discounted Cumulative Gain — pénalise les bons résultats mal classés</td><td>log-pondéré sur le rang</td><td>&gt; 0.75</td></tr>
+      <tr><td><strong>Latence FAISS</strong></td><td>Temps de recherche dans l'index</td><td>mesure wall-clock</td><td>&lt; 5ms / 10k produits</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">
+    <h3>⚙️ Hyperparamètres et leur Influence</h3>
+    <table>
+      <tr><th>Hyperparamètre</th><th>Valeur</th><th>Rôle</th><th>Impact</th></tr>
+      <tr><td><code>patch_size</code></td><td>16×16</td><td>Taille des patches ViT</td><td>Petit patch = plus de détails fins mais calcul ×4 (ViT-B/8)</td></tr>
+      <tr><td><code>embedding_dim</code></td><td>768</td><td>Dimension de l'embedding</td><td>Plus grand = plus expressif mais index FAISS plus lourd</td></tr>
+      <tr><td><code>k (search)</code></td><td>10 (→ filtre → 6)</td><td>Nombre de voisins recherchés</td><td>Trop petit = manque des bons résultats. Trop grand = bruit</td></tr>
+      <tr><td><code>color_weight</code></td><td>0.2</td><td>Poids du bonus couleur</td><td>↑ = priorité couleur identique, ↓ = purement visuel ViT</td></tr>
+      <tr><td><code>index_type</code></td><td>IndexFlatIP</td><td>Type de recherche FAISS</td><td>Flat = exact mais lent sur 1M+. IVF = approximatif mais scalable</td></tr>
+      <tr><td><code>similarity_threshold</code></td><td>0.65</td><td>Seuil d'affichage</td><td>↑ = seulement très similaires (moins résultats). ↓ = plus de résultats mais moins pertinents</td></tr>
+    </table>
+  </div>
+
+  <div class="exam">
+    <div class="exam-title">🎓 Questions d'examen possibles — Similarité</div>
+    <ul>
+      <li>Pourquoi normalise-t-on les embeddings en L2 avant de les stocker dans FAISS ?</li>
+      <li>Quelle est la différence entre IndexFlatIP et IndexIVFFlat dans FAISS ? Quand utiliser chacun ?</li>
+      <li>Expliquez comment le token [CLS] d'un ViT encode l'information globale d'une image.</li>
+      <li>Qu'est-ce que la Précision@k et en quoi est-elle différente du recall ?</li>
+      <li>Pourquoi filtre-t-on par catégorie avant le re-ranking couleur ? Que se passerait-il sans ce filtre ?</li>
+      <li>Comparez la recherche par mots-clés et la recherche par embedding visuel pour un catalogue mode.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════════ ③ 360° ════════════════ -->
+<div class="ch" id="360">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#eaf4fb">🔄</div>
+    <div>
+      <h2>③ Synthèse de Vues 360° — CNN Encodeur-Décodeur</h2>
+      <div class="sub">Objectif métier : générer 5 angles de vue à partir d'une seule photo frontale</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--blue),transparent)"></div>
+
+  <div class="sec">
+    <h3>🎯 Objectif Métier</h3>
+    <div class="hl">
+      <strong>Problème :</strong> un vendeur doit photographier chaque article sous 5 angles → coût, temps, équipement. L'acheteur avec 1 seule photo frontale ne voit pas le dos ni les côtés → retours fréquents.<br>
+      <strong>Solution :</strong> Novel View Synthesis — un réseau apprend à "imaginer" les autres angles depuis la vue frontale.
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>🧠 Architecture — Encodeur-Décodeur Conditionné par l'Angle</h3>
+    <div class="grid g2">
+      <div class="card top-b">
+        <h4>Encodeur CNN (E)</h4>
+        <ul>
+          <li>Backbone de type ResNet : couches Conv2D → BatchNorm → ReLU → MaxPool</li>
+          <li>Extrait les <strong>features latentes</strong> de l'image source : texture, couleur, forme, plis</li>
+          <li>Sortie : feature map compressée <code>z ∈ R^(C×H/16×W/16)</code></li>
+          <li>Plus on descend dans le réseau : features de plus en plus abstraites (bords → textures → forme globale)</li>
+        </ul>
+      </div>
+      <div class="card top-p">
+        <h4>Conditioning (θ) — Injection de l'Angle</h4>
+        <ul>
+          <li>L'angle cible est encodé : <code>[sin(θ), cos(θ)]</code> → représentation continue</li>
+          <li>Concaténé au vecteur latent <code>z</code> → <code>z_cond = concat(z, θ_enc)</code></li>
+          <li>Alternative : AdaIN (Adaptive Instance Normalization) — injecte l'angle via les paramètres de normalisation des couches</li>
+          <li>Le décodeur "sait" quel angle générer à chaque appel</li>
+        </ul>
+      </div>
+      <div class="card top-g">
+        <h4>Décodeur CNN (D)</h4>
+        <ul>
+          <li>Couches de transposed convolution (upsampling) : H/16 → H</li>
+          <li>Skip connections depuis l'encodeur (style U-Net) : préserve les détails fins</li>
+          <li>Couche finale : Conv2D + Tanh → image RGB normalisée [-1, 1]</li>
+          <li>Post-traitement : dénormalisation + recomposition sur fond blanc</li>
+        </ul>
+      </div>
+      <div class="card top-o">
+        <h4>Fonction de Loss</h4>
+        <ul>
+          <li><strong>L1 (reconstruction)</strong> : <code>|x_pred - x_gt|</code> — préserve les couleurs et structures grossières</li>
+          <li><strong>Perceptuelle VGG</strong> : compare les feature maps VGG entre image prédite et réelle → préserve les textures et détails fins</li>
+          <li><strong>Adversariale (GAN)</strong> optionnelle : discriminateur juge si l'image est "réaliste" → netteté accrue</li>
+          <li>Loss totale : <code>λ₁·L1 + λ₂·VGG + λ₃·GAN</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="formula"><span class="cm"># Forward pass — synthèse d'une vue cible</span>
+<span class="va">z</span>      = Encoder(x_source)              <span class="cm"># features latentes (B, C, H/16, W/16)</span>
+<span class="va">theta</span>  = torch.tensor([sin(θ), cos(θ)]) <span class="cm"># encoding de l'angle cible</span>
+<span class="va">z_cond</span> = concat(z, theta.expand_as(z)) <span class="cm"># conditioning</span>
+<span class="va">x_pred</span> = Decoder(z_cond)               <span class="cm"># image générée (B, 3, 512, 512)</span>
+
+<span class="cm"># Calcul de la loss</span>
+<span class="va">loss_L1</span>  = F.l1_loss(x_pred, x_target)
+<span class="va">loss_VGG</span> = perceptual_loss(vgg(x_pred), vgg(x_target))
+<span class="va">loss</span>     = <span class="kw">0.7</span> * loss_L1 + <span class="kw">0.3</span> * loss_VGG</div>
+  </div>
+
+  <div class="sec">
+    <h3>📊 Métriques d'Évaluation</h3>
+    <table>
+      <tr><th>Métrique</th><th>Principe</th><th>Objectif</th><th>Pourquoi</th></tr>
+      <tr><td><strong>SSIM</strong></td><td>Structural Similarity Index : compare luminance, contraste, structure entre image générée et ground-truth</td><td>&gt; 0.75</td><td>Proche de la perception humaine — capture les bords et textures</td></tr>
+      <tr><td><strong>PSNR</strong></td><td>Peak Signal-to-Noise Ratio en dB : <code>10·log10(MAX²/MSE)</code></td><td>&gt; 25 dB</td><td>Mesure pixel à pixel — limité mais universel</td></tr>
+      <tr><td><strong>FID</strong></td><td>Fréchet Inception Distance : distance entre distributions InceptionV3 du généré et du réel</td><td>&lt; 30</td><td>Évalue le réalisme global — détecte les artifacts GAN</td></tr>
+      <tr><td><strong>LPIPS</strong></td><td>Learned Perceptual Image Patch Similarity : réseau VGG évalue la similarité perceptuelle</td><td>&lt; 0.15</td><td>Le plus proche de l'évaluation humaine</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">
+    <h3>⚙️ Hyperparamètres et leur Influence</h3>
+    <table>
+      <tr><th>Hyperparamètre</th><th>Valeur typique</th><th>Effet si ↑</th><th>Effet si ↓</th></tr>
+      <tr><td><code>λ₁ (poids L1)</code></td><td>0.7</td><td>Images plus fidèles en couleur, moins nettes</td><td>Plus nettes mais couleurs dégradées</td></tr>
+      <tr><td><code>λ₂ (poids VGG)</code></td><td>0.3</td><td>Textures plus fines, risque d'artifacts</td><td>Textures floues, lissées</td></tr>
+      <tr><td><code>learning_rate</code></td><td>1e-4</td><td>Convergence rapide mais instable</td><td>Stable mais lent à converger</td></tr>
+      <tr><td><code>latent_dim (C)</code></td><td>256–512</td><td>Plus expressif, plus lourd</td><td>Représentation compressée, perte de détails</td></tr>
+      <tr><td><code>output_resolution</code></td><td>512×512</td><td>Plus de détails, VRAM ×4</td><td>Moins de détails, rapide</td></tr>
+      <tr><td><code>batch_size</code></td><td>16</td><td>Gradient plus stable, plus de mémoire</td><td>Gradient bruité (SGD-like)</td></tr>
+    </table>
+  </div>
+
+  <div class="exam">
+    <div class="exam-title">🎓 Questions d'examen possibles — 360°</div>
+    <ul>
+      <li>Expliquez le principe du Novel View Synthesis. Qu'apprend exactement le réseau ?</li>
+      <li>Pourquoi encode-t-on l'angle comme [sin(θ), cos(θ)] plutôt que directement θ en degrés ?</li>
+      <li>Qu'est-ce que la loss perceptuelle VGG ? En quoi est-elle meilleure que le MSE seul pour générer des images ?</li>
+      <li>Expliquez les skip connections dans une architecture U-Net. Pourquoi sont-elles importantes ici ?</li>
+      <li>Quelle est la différence entre SSIM et PSNR ? Lequel est plus proche de la perception humaine ?</li>
+      <li>Qu'est-ce que le FID et comment mesure-t-il la qualité d'images générées ?</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════════ ④ DOMMAGES ════════════════ -->
+<div class="ch" id="damage">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#fdecea">🔬</div>
+    <div>
+      <h2>④ Détection de Dommages — Computer Vision</h2>
+      <div class="sub">Objectif métier : contrôle qualité automatique avant mise en vente</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--red),transparent)"></div>
+
+  <div class="sec">
+    <h3>🎯 Objectif Métier</h3>
+    <div class="hl">
+      <strong>Problème :</strong> un vendeur peut (volontairement ou non) mettre en vente un vêtement abîmé. La vérification manuelle est subjective et non scalable.<br>
+      <strong>Solution :</strong> pipeline Computer Vision multi-signaux analysant déchirures, taches et effilochage via des opérations morphologiques et colorimétriques.
+    </div>
+    <div class="warn">
+      <strong>Exclusion catégories :</strong> le détecteur ne s'applique qu'aux vêtements souples (hauts, bas, robes, manteaux). Les lunettes, bijoux, sacs sont exemptés — leurs caractéristiques naturelles (trous de monture, motifs, boucles) déclencheraient des faux positifs.
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>🧠 Architecture — 3 Signaux CV Pondérés</h3>
+    <div class="grid g3">
+      <div class="card top-r">
+        <h4>Signal 1 — Déchirures/Trous (poids 50%)</h4>
+        <p><strong>Principe :</strong> une déchirure = zone sombre irrégulière à l'intérieur du masque du vêtement.</p>
+        <ol style="margin-top:10px">
+          <li>Conversion RGB → Niveaux de gris</li>
+          <li>Seuillage adaptatif (Otsu) → masque binaire</li>
+          <li>Détection régions luminosité &lt; 45% médiane tissu</li>
+          <li>Analyse de forme : <strong>élongation &gt; 2.5</strong> = déchirure, <strong>circularité &lt; 0.55</strong> = trou</li>
+          <li>Score = surface anomalies / surface totale vêtement</li>
+        </ol>
+      </div>
+      <div class="card top-b">
+        <h4>Signal 2 — Taches (poids 30%)</h4>
+        <p><strong>Principe :</strong> anomalie colorimétrique localisée dans l'espace HSV.</p>
+        <ol style="margin-top:10px">
+          <li>Conversion RGB → HSV</li>
+          <li>Calcul médiane saturation (S) et valeur (V) du tissu</li>
+          <li>Tache colorée : <code>S &gt; médiane_S + 2σ</code></li>
+          <li>Tache sombre : <code>V &lt; médiane_V - 2σ</code></li>
+          <li>Fermeture morphologique (éliminer bruit)</li>
+          <li>Surface anomalie &gt; 20px² → score tache</li>
+        </ol>
+      </div>
+      <div class="card top-g">
+        <h4>Signal 3 — Bords Rugueux (poids 20%)</h4>
+        <p><strong>Principe :</strong> tissu effiloché → contour irrégulier vs. enveloppe convexe.</p>
+        <ol style="margin-top:10px">
+          <li><code>cv2.findContours</code> → contour du vêtement</li>
+          <li><code>cv2.convexHull</code> → enveloppe convexe du même contour</li>
+          <li>Ratio rugosité : <code>P_contour / P_hull</code></li>
+          <li>Si ratio &gt; 1.3 → bords trop irréguliers</li>
+          <li>Tissu normal : ratio ≈ 1.05–1.15</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="formula"><span class="cm"># Score composite pondéré</span>
+<span class="va">score</span> = <span class="kw">0.50</span> * score_dechirure + <span class="kw">0.30</span> * score_tache + <span class="kw">0.20</span> * score_bords
+
+<span class="cm"># Décision</span>
+<span class="kw">if</span> score >= <span class="kw">0.52</span>:
+    <span class="kw">return</span> REJET → <span class="kw">"Image rejetée : dommages détectés"</span>
+<span class="kw">else</span>:
+    <span class="kw">return</span> ACCEPTÉ → suite du pipeline de publication
+
+<span class="cm"># Convex hull roughness ratio</span>
+<span class="va">P_contour</span> = cv2.arcLength(contour, closed=<span class="kw">True</span>)
+<span class="va">hull</span>      = cv2.convexHull(contour)
+<span class="va">P_hull</span>    = cv2.arcLength(hull, closed=<span class="kw">True</span>)
+<span class="va">roughness</span> = P_contour / P_hull  <span class="cm"># > 1.3 = tissu effiloché</span></div>
+  </div>
+
+  <div class="sec">
+    <h3>📊 Métriques d'Évaluation</h3>
+    <table>
+      <tr><th>Métrique</th><th>Formule</th><th>Cible</th><th>Interprétation</th></tr>
+      <tr><td><strong>Précision</strong></td><td><code>VP / (VP + FP)</code></td><td>&gt; 90%</td><td>Parmi les images rejetées, fraction réellement endommagée. Faux positifs = frustration admin.</td></tr>
+      <tr><td><strong>Rappel (Sensibilité)</strong></td><td><code>VP / (VP + FN)</code></td><td>&gt; 80%</td><td>Parmi les images endommagées, fraction détectée. Faux négatifs = articles abîmés mis en vente.</td></tr>
+      <tr><td><strong>F1-Score</strong></td><td><code>2 × (Prec × Rappel) / (Prec + Rappel)</code></td><td>&gt; 85%</td><td>Compromis précision/rappel — métrique principale pour les classifieurs déséquilibrés</td></tr>
+      <tr><td><strong>Taux de faux positifs</strong></td><td><code>FP / (FP + VN)</code></td><td>&lt; 10%</td><td>Articles sains rejetés à tort — impacte directement l'expérience vendeur</td></tr>
+    </table>
+    <div class="note">
+      <strong>Matrice de confusion :</strong> VP = vêtement endommagé, correctement rejeté | FP = vêtement sain, rejeté à tort | FN = vêtement endommagé, non détecté | VN = vêtement sain, accepté
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>⚙️ Hyperparamètres et leur Influence</h3>
+    <table>
+      <tr><th>Hyperparamètre</th><th>Valeur</th><th>Effet si ↑</th><th>Effet si ↓</th></tr>
+      <tr><td><code>seuil_global</code></td><td>0.52</td><td>Plus strict → moins de faux négatifs mais plus de faux positifs (rejette des articles sains)</td><td>Plus permissif → articles endommagés passent la vérification</td></tr>
+      <tr><td><code>poids_dechirure</code></td><td>0.50</td><td>Priorité aux déchirures — détecter plus de trous même petits</td><td>Moins sensible aux déchirures</td></tr>
+      <tr><td><code>luminosite_seuil</code></td><td>45%</td><td>Détecte des zones plus claires aussi → plus de faux positifs (zones naturellement sombres)</td><td>Détecte seulement les très grandes déchirures</td></tr>
+      <tr><td><code>surface_min_px</code></td><td>20 px²</td><td>Ignore petites taches → moins de faux positifs sur textures</td><td>Détecte même les micro-imperfections → faux positifs sur tissu texturé</td></tr>
+      <tr><td><code>roughness_threshold</code></td><td>1.3</td><td>Tolère plus d'irrégularité naturelle</td><td>Rejette des vêtements à bords normaux (dentelle, frange)</td></tr>
+    </table>
+  </div>
+
+  <div class="exam">
+    <div class="exam-title">🎓 Questions d'examen possibles — Détection Dommages</div>
+    <ul>
+      <li>Pourquoi utilise-t-on l'espace HSV plutôt que RGB pour détecter les taches ?</li>
+      <li>Expliquez le concept d'enveloppe convexe (convex hull) et comment il détecte les bords effilochés.</li>
+      <li>Qu'est-ce que le seuillage d'Otsu ? Pourquoi est-il préférable à un seuil fixe ?</li>
+      <li>Définissez précision et rappel. Dans ce contexte, quel faux positif est le plus coûteux ?</li>
+      <li>Pourquoi exclut-on les lunettes et accessoires de la détection de dommages ?</li>
+      <li>Comment la morphologie mathématique (fermeture) aide-t-elle à éliminer le bruit dans la détection de taches ?</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════════ ⑤ AR TRY-ON ════════════════ -->
+<div class="ch" id="ar">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#e8f8f5">👓</div>
+    <div>
+      <h2>⑤ Essayage Virtuel AR — MediaPipe Face Mesh</h2>
+      <div class="sub">Objectif métier : permettre l'essayage de lunettes en temps réel via webcam</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--teal),transparent)"></div>
+
+  <div class="sec">
+    <h3>🎯 Objectif Métier</h3>
+    <div class="hl">
+      <strong>Problème :</strong> acheter des lunettes en ligne sans les essayer → retours élevés, frustration client.<br>
+      <strong>Solution :</strong> superposition temps réel des lunettes sur le visage via la webcam, avec repositionnement automatique selon l'orientation de la tête. Tout traitement est local — aucune image envoyée au serveur.
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>🧠 Architecture — Pipeline MediaPipe Face Mesh</h3>
+    <div class="grid g2">
+      <div class="card top-t">
+        <h4>Étape 1 — Détection Visage : BlazeFace</h4>
+        <ul>
+          <li>Réseau CNN léger (~100k paramètres) — optimisé mobile</li>
+          <li>Produit une bounding box du visage dans le frame</li>
+          <li>Fonctionne sur le frame complet à 30 FPS</li>
+          <li>Entraîné sur des milliers de visages en conditions variées (lumière, angle, occlusion)</li>
+        </ul>
+      </div>
+      <div class="card top-b">
+        <h4>Étape 2 — Localisation Landmarks : Face Mesh</h4>
+        <ul>
+          <li>CNN spécialisé prend la région visage (crop de la bounding box)</li>
+          <li>Prédit <strong>468 landmarks 3D</strong> (x, y, z normalisé) couvrant tout le visage</li>
+          <li>Mode <code>refineLandmarks: true</code> → +10 landmarks d'iris (478 total)</li>
+          <li><strong>Landmarks 468</strong> (iris gauche) et <strong>473</strong> (iris droit) = centres pupilles exacts</li>
+          <li>Tout en WASM dans le navigateur — &lt;33ms/frame</li>
+        </ul>
+      </div>
+      <div class="card top-p">
+        <h4>Étape 3 — Calcul de la Pose Lunettes</h4>
+        <ul>
+          <li><strong>Position :</strong> moyenne des deux centres iris → position de l'arête du nez</li>
+          <li><strong>Largeur :</strong> <code>dist_interpupilles × 2.8</code> → adaptive à chaque visage</li>
+          <li><strong>Rotation :</strong> <code>angle = atan2(yG-yD, xG-xD)</code> → suit l'inclinaison réelle</li>
+          <li><strong>Effet yaw (3D) :</strong> compression horizontale proportionnelle à la rotation de la tête → illusion de profondeur</li>
+          <li>Canvas miroir : coordonnées x inversées pour effet selfie</li>
+        </ul>
+      </div>
+      <div class="card top-g">
+        <h4>Étape 4 — Rendu Canvas</h4>
+        <ul>
+          <li>Image lunettes PNG chargée en Blob URL (évite CORS cross-port)</li>
+          <li><code>ctx.save()</code> → translation → rotation → scale → <code>ctx.drawImage()</code> → <code>ctx.restore()</code></li>
+          <li>Frame vidéo dessinée en dessous, lunettes par-dessus</li>
+          <li>Screenshot : <code>canvas.toBlob()</code> → téléchargement PNG</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="formula"><span class="cm"># Calcul du positionnement des lunettes (simplifié)</span>
+<span class="va">iris_g</span> = landmarks[<span class="kw">468</span>]  <span class="cm"># centre iris gauche (x, y normalisé [0,1])</span>
+<span class="va">iris_d</span> = landmarks[<span class="kw">473</span>]  <span class="cm"># centre iris droit</span>
+
+<span class="va">cx</span> = (iris_g.x + iris_d.x) / <span class="kw">2</span> * canvas.width   <span class="cm"># centre x en pixels</span>
+<span class="va">cy</span> = (iris_g.y + iris_d.y) / <span class="kw">2</span> * canvas.height  <span class="cm"># centre y en pixels</span>
+
+<span class="va">dist</span>   = sqrt((iris_g.x - iris_d.x)² + (iris_g.y - iris_d.y)²) * canvas.width
+<span class="va">width</span>  = dist * <span class="kw">2.8</span>                              <span class="cm"># largeur des lunettes</span>
+<span class="va">height</span> = width * (img.height / img.width)         <span class="cm"># ratio aspect préservé</span>
+<span class="va">angle</span>  = atan2(iris_g.y - iris_d.y, iris_g.x - iris_d.x)  <span class="cm"># rotation tête</span>
+
+ctx.translate(cx, cy)
+ctx.rotate(angle)
+ctx.drawImage(img, -width/<span class="kw">2</span>, -height/<span class="kw">2</span>, width, height)</div>
+  </div>
+
+  <div class="sec">
+    <h3>📊 Métriques d'Évaluation</h3>
+    <table>
+      <tr><th>Métrique</th><th>Définition</th><th>Objectif</th></tr>
+      <tr><td><strong>FPS (Frames per Second)</strong></td><td>Fluidité du rendu en temps réel</td><td>≥ 25 FPS (fluide pour l'œil humain)</td></tr>
+      <tr><td><strong>NME (Normalized Mean Error)</strong></td><td>Erreur moyenne de localisation des landmarks, normalisée par la taille du visage</td><td>&lt; 3% (MediaPipe atteint ~2%)</td></tr>
+      <tr><td><strong>Latence par frame</strong></td><td>Temps de traitement complet d'un frame webcam</td><td>&lt; 33ms (= 30 FPS)</td></tr>
+      <tr><td><strong>Erreur de positionnement</strong></td><td>Distance en pixels entre centre lunettes prédit et position idéale humaine</td><td>&lt; 5 px</td></tr>
+      <tr><td><strong>Score utilisateur (MOS)</strong></td><td>Évaluation subjective du réalisme de l'essayage (1–5)</td><td>&gt; 4.0/5</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">
+    <h3>⚙️ Hyperparamètres et leur Influence</h3>
+    <table>
+      <tr><th>Hyperparamètre</th><th>Valeur</th><th>Rôle et impact</th></tr>
+      <tr><td><code>refineLandmarks</code></td><td>true</td><td>Active les 10 landmarks d'iris supplémentaires → précision pupillaire. Sans ça, position approximée par d'autres landmarks, moins précise.</td></tr>
+      <tr><td><code>maxNumFaces</code></td><td>1</td><td>Nb de visages traités simultanément. ↑ = plus lourd, utile pour essayage multi-personnes.</td></tr>
+      <tr><td><code>minDetectionConfidence</code></td><td>0.5</td><td>Seuil de confiance BlazeFace. ↑ = moins de faux détections mais rate des visages à angles extrêmes.</td></tr>
+      <tr><td><code>width_multiplier</code></td><td>2.8</td><td>Ratio largeur lunettes / distance interpupilles. Calibré empiriquement. ↑ = lunettes trop larges.</td></tr>
+      <tr><td><code>resolution</code></td><td>640×480</td><td>Résolution capture webcam. ↑ = meilleure précision landmarks mais latence plus élevée.</td></tr>
+    </table>
+  </div>
+
+  <div class="exam">
+    <div class="exam-title">🎓 Questions d'examen possibles — Essayage AR</div>
+    <ul>
+      <li>Expliquez le pipeline en 2 étapes de MediaPipe Face Mesh (BlazeFace + Face Mesh).</li>
+      <li>Pourquoi encode-t-on l'angle de rotation avec <code>atan2</code> et pas simplement la différence des coordonnées x ?</li>
+      <li>Qu'est-ce que le NME (Normalized Mean Error) pour évaluer la localisation de landmarks ?</li>
+      <li>Pourquoi <code>refineLandmarks: true</code> est-il critique pour l'essayage de lunettes spécifiquement ?</li>
+      <li>Quels avantages y a-t-il à traiter le flux vidéo entièrement dans le navigateur (WASM) sans envoyer au serveur ?</li>
+      <li>Comment l'effet "yaw compression" simule-t-il une perspective 3D réaliste sur une image 2D ?</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════════ ⑥ TTS ════════════════ -->
+<div class="ch" id="tts">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#fef9e7">🔊</div>
+    <div>
+      <h2>⑥ Synthèse Vocale — Text-to-Speech Neuronal</h2>
+      <div class="sub">Objectif métier : rendre les descriptions produits accessibles auditivement</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--orange),transparent)"></div>
+
+  <div class="sec">
+    <h3>🎯 Objectif Métier</h3>
+    <div class="hl">
+      <strong>Problème :</strong> accessibilité (utilisateurs malvoyants), ergonomie mobile (navigation mains libres), expérience immersive.<br>
+      <strong>Solution :</strong> chaque description produit générée par BLIP est convertie en audio MP3 par un moteur TTS neuronal, accessible via un bouton play.
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>🧠 Architecture — TTS Neuronal (Coqui TTS)</h3>
+    <div class="grid g2">
+      <div class="card top-o">
+        <h4>Module 1 — Modèle Acoustique (Tacotron 2 / GlowTTS)</h4>
+        <ul>
+          <li>Input : texte → phonèmes (via G2P : Grapheme-to-Phoneme)</li>
+          <li>Encodeur : transforme les phonèmes en représentation latente</li>
+          <li>Mécanisme d'attention : aligne les phonèmes avec le spectrogramme mel</li>
+          <li>Décodeur : génère le <strong>spectrogramme mel</strong> (représentation fréquentielle du son)</li>
+          <li>Spectrogramme mel : image 2D (fréquence × temps) encodant le son</li>
+        </ul>
+      </div>
+      <div class="card top-p">
+        <h4>Module 2 — Vocodeur Neuronal (HiFi-GAN / WaveGlow)</h4>
+        <ul>
+          <li>Input : spectrogramme mel (image 2D)</li>
+          <li>Output : forme d'onde audio brute (waveform) à 22050 Hz</li>
+          <li>HiFi-GAN utilise un GAN : générateur + discriminateur multi-période et multi-échelle</li>
+          <li>Produit une voix naturelle, sans l'effet "robotique" des TTS classiques</li>
+          <li>Temps de génération : ~10–20s pour 3 phrases de description</li>
+        </ul>
+      </div>
+      <div class="card top-b">
+        <h4>Architecture Non-Bloquante (FastAPI BackgroundTasks)</h4>
+        <ul>
+          <li>La réponse API de publication est envoyée <strong>immédiatement</strong> (&lt;3s)</li>
+          <li>La génération TTS (~15s) tourne dans un <strong>thread séparé</strong></li>
+          <li>Session SQLAlchemy <strong>dédiée</strong> dans le thread background (non thread-safe)</li>
+          <li>Quand MP3 prêt → mise à jour DB → bouton play apparaît côté boutique</li>
+        </ul>
+      </div>
+      <div class="card top-g">
+        <h4>Fallback — pyttsx3</h4>
+        <ul>
+          <li>Si Coqui TTS indisponible (incompatibilité OS, dépendances manquantes)</li>
+          <li>pyttsx3 : moteur TTS local, utilise les voix système (SAPI5 Windows, eSpeak Linux)</li>
+          <li>Qualité inférieure mais 100% compatible toutes plateformes</li>
+          <li>Conversion WAV → MP3 via pydub dans les deux cas</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="formula"><span class="cm"># Pipeline TTS — simplifié</span>
+<span class="va">text</span> = product.description
+
+<span class="cm"># 1. Phonémisation</span>
+<span class="va">phonemes</span> = g2p(text)  <span class="cm"># "bonjour" → ["b","ɔ̃","ʒ","u","ʁ"]</span>
+
+<span class="cm"># 2. Modèle acoustique → spectrogramme mel</span>
+<span class="va">mel_spec</span> = acoustic_model(phonemes)  <span class="cm"># shape: (80, T) — 80 bandes mel, T frames</span>
+
+<span class="cm"># 3. Vocodeur → waveform</span>
+<span class="va">waveform</span> = vocoder(mel_spec)  <span class="cm"># shape: (T * hop_size,) à 22050 Hz</span>
+
+<span class="cm"># 4. Sauvegarde MP3</span>
+AudioSegment(waveform).export(path, format=<span class="kw">"mp3"</span>)
+db.update(product.audio_url = path)  <span class="cm"># session isolée</span></div>
+  </div>
+
+  <div class="sec">
+    <h3>📊 Métriques d'Évaluation</h3>
+    <table>
+      <tr><th>Métrique</th><th>Principe</th><th>Valeur cible</th></tr>
+      <tr><td><strong>MOS (Mean Opinion Score)</strong></td><td>Évaluation humaine de la naturalité vocale sur une échelle 1–5. Standard de l'industrie TTS.</td><td>&gt; 4.0 / 5</td></tr>
+      <tr><td><strong>WER (Word Error Rate)</strong></td><td>Taux d'erreur de reconnaissance : fraction de mots mal prononcés, mesuré par un ASR (Speech-to-Text) en retour.</td><td>&lt; 5%</td></tr>
+      <tr><td><strong>RTF (Real-Time Factor)</strong></td><td><code>temps_génération / durée_audio</code>. RTF &lt; 1 = plus rapide que temps réel.</td><td>&lt; 0.5</td></tr>
+      <tr><td><strong>MCD (Mel Cepstral Distortion)</strong></td><td>Distance entre spectrogramme mel généré et référence humaine en dB.</td><td>&lt; 6 dB</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">
+    <h3>⚙️ Hyperparamètres et leur Influence</h3>
+    <table>
+      <tr><th>Hyperparamètre</th><th>Valeur</th><th>Rôle et impact</th></tr>
+      <tr><td><code>sample_rate</code></td><td>22050 Hz</td><td>Qualité audio. 44100 = CD quality mais fichier 2× plus lourd.</td></tr>
+      <tr><td><code>n_mels</code></td><td>80</td><td>Bandes fréquentielles du spectrogramme. ↑ = plus de détails sonores, modèle plus lourd.</td></tr>
+      <tr><td><code>speaker_id</code></td><td>voix par défaut</td><td>Sélection de la voix (multi-speaker models). Influe sur le naturel perçu.</td></tr>
+      <tr><td><code>speed</code></td><td>1.0</td><td>Vitesse de parole. 0.8 = plus lent, 1.2 = plus rapide.</td></tr>
+      <tr><td><code>bitrate MP3</code></td><td>128 kbps</td><td>Qualité audio final. 64 = compact, 192 = haute qualité.</td></tr>
+    </table>
+  </div>
+
+  <div class="exam">
+    <div class="exam-title">🎓 Questions d'examen possibles — TTS</div>
+    <ul>
+      <li>Qu'est-ce qu'un spectrogramme mel et quel est son rôle dans le pipeline TTS ?</li>
+      <li>Expliquez la différence entre un modèle acoustique et un vocodeur neuronal.</li>
+      <li>Pourquoi utilise-t-on FastAPI BackgroundTasks pour la génération TTS plutôt qu'un appel synchrone ?</li>
+      <li>Qu'est-ce que le MOS (Mean Opinion Score) et pourquoi est-ce la métrique principale pour évaluer un TTS ?</li>
+      <li>Pourquoi faut-il créer une nouvelle session SQLAlchemy dans le thread BackgroundTask ?</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════════ ⑦ PUBLICITÉ ════════════════ -->
+<div class="ch" id="pub">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#e8f8f5">📢</div>
+    <div>
+      <h2>⑦ Génération de Visuels Publicitaires — PIL</h2>
+      <div class="sub">Objectif métier : créer des visuels marketing sans compétence graphique</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--teal),transparent)"></div>
+
+  <div class="sec">
+    <h3>🎯 Objectif Métier + Pipeline</h3>
+    <div class="hl">
+      <strong>Problème :</strong> créer un visuel publicitaire professionnel demande Photoshop + savoir-faire graphique → inaccessible aux petits vendeurs.<br>
+      <strong>Solution :</strong> composition automatique par PIL — photo produit + overlay gradient + typographie hiérarchique + branding.
+    </div>
+    <div class="pipe">
+      <div class="ps">Image produit<small>Fichier local</small></div><div class="pa">→</div>
+      <div class="ps">Resize 800×800<small>Mode COVER</small></div><div class="pa">→</div>
+      <div class="ps">Overlay gradient<small>Bande basse semi-transparente</small></div><div class="pa">→</div>
+      <div class="ps">Alpha composite<small>PIL Image.alpha_composite</small></div><div class="pa">→</div>
+      <div class="ps">Rendu texte<small>28px titre · 18px corps</small></div><div class="pa">→</div>
+      <div class="ps">advertisement.png<small>/static/products/{id}/</small></div>
+    </div>
+    <div class="note">
+      Pas de modèle Deep Learning ici — traitement d'image classique. La valeur ajoutée = automatisation complète + intégration dans le flux admin.
+    </div>
+  </div>
+
+  <div class="exam">
+    <div class="exam-title">🎓 Questions d'examen possibles — Publicité</div>
+    <ul>
+      <li>Expliquez l'alpha compositing. Comment PIL superpose-t-il l'overlay sur l'image produit ?</li>
+      <li>Pourquoi utilise-t-on un gradient semi-transparent plutôt qu'un rectangle opaque ?</li>
+      <li>Comment PIL détecte-t-il automatiquement les polices disponibles sur le système ?</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════════ HYPERPARAMÈTRES SYNTHÈSE ════════════════ -->
+<div class="ch" id="hyperparams">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:#eaf4fb">⚙️</div>
+    <div>
+      <h2>Synthèse Générale des Hyperparamètres</h2>
+      <div class="sub">Vue consolidée de tous les paramètres critiques par modèle</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--blue),transparent)"></div>
+
+  <div class="sec">
+    <h3>📐 Règles Générales sur les Hyperparamètres DL</h3>
+    <div class="grid g3">
+      <div class="card top-b">
+        <h4>Learning Rate</h4>
+        <ul>
+          <li>Trop élevé → oscillations, divergence</li>
+          <li>Trop faible → convergence lente, minima locaux</li>
+          <li>Technique : LR scheduler (cosine, warmup)</li>
+          <li>Typique : 1e-3 (Adam) à 1e-4 pour fine-tuning</li>
+        </ul>
+      </div>
+      <div class="card top-g">
+        <h4>Batch Size</h4>
+        <ul>
+          <li>↑ batch = gradient plus stable, mais plus de VRAM</li>
+          <li>↓ batch = effet régularisant (SGD stochastique), lent</li>
+          <li>En pratique : le plus grand possible selon la VRAM</li>
+          <li>Typique : 16–64 pour vision</li>
+        </ul>
+      </div>
+      <div class="card top-p">
+        <h4>Epochs / Early Stopping</h4>
+        <ul>
+          <li>Trop d'epochs → overfitting (validation loss remonte)</li>
+          <li>Early stopping : arrêt si val_loss ne baisse plus pendant N epochs</li>
+          <li>Patience typique : 5–10 epochs</li>
+          <li>Checkpoint : sauvegarder le meilleur modèle val</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>Modèle</th><th>Hyperparamètre clé</th><th>Valeur projet</th><th>Impact majeur</th></tr>
+    <tr><td rowspan="3"><strong>BLIP</strong><br>(Description)</td>
+      <td><code>num_beams</code></td><td>4</td><td>Qualité vs vitesse génération textuelle</td></tr>
+    <tr><td><code>max_new_tokens</code></td><td>80</td><td>Longueur de la description générée</td></tr>
+    <tr><td><code>patch_size</code></td><td>16×16</td><td>Granularité de l'encodage visuel</td></tr>
+    <tr><td rowspan="3"><strong>ViT + FAISS</strong><br>(Similarité)</td>
+      <td><code>k (neighbors)</code></td><td>10→6</td><td>Nombre de candidats avant filtrage</td></tr>
+    <tr><td><code>threshold</code></td><td>0.65</td><td>Seuil d'affichage des similaires</td></tr>
+    <tr><td><code>color_weight</code></td><td>0.2</td><td>Part du score couleur dans le ranking final</td></tr>
+    <tr><td rowspan="3"><strong>CNN Enc-Dec</strong><br>(360°)</td>
+      <td><code>λ₁ / λ₂</code></td><td>0.7 / 0.3</td><td>Balance fidélité (L1) vs texture (VGG)</td></tr>
+    <tr><td><code>learning_rate</code></td><td>1e-4</td><td>Stabilité convergence</td></tr>
+    <tr><td><code>latent_dim</code></td><td>256</td><td>Capacité d'expression du modèle</td></tr>
+    <tr><td rowspan="3"><strong>OpenCV</strong><br>(Dommages)</td>
+      <td><code>seuil_global</code></td><td>0.52</td><td>Sensibilité global du détecteur</td></tr>
+    <tr><td><code>poids [0.5, 0.3, 0.2]</code></td><td>—</td><td>Importance relative des 3 signaux</td></tr>
+    <tr><td><code>surface_min_px</code></td><td>20 px²</td><td>Seuil anti-bruit pour les taches</td></tr>
+    <tr><td rowspan="2"><strong>MediaPipe</strong><br>(AR)</td>
+      <td><code>minDetectionConf</code></td><td>0.5</td><td>Sensibilité détection visage</td></tr>
+    <tr><td><code>width_multiplier</code></td><td>2.8</td><td>Taille lunettes relative à l'écartement pupillaire</td></tr>
+    <tr><td rowspan="2"><strong>Coqui TTS</strong><br>(Audio)</td>
+      <td><code>n_mels</code></td><td>80</td><td>Résolution fréquentielle du spectrogramme</td></tr>
+    <tr><td><code>sample_rate</code></td><td>22050 Hz</td><td>Qualité audio finale</td></tr>
+  </table>
+</div>
+
+<!-- ════════════════ QUESTIONS D'EXAMEN ════════════════ -->
+<div class="ch" id="questions">
+  <div class="ch-head">
+    <div class="ch-ico" style="background:var(--gold-l)">🎓</div>
+    <div>
+      <h2>Banque de Questions d'Examen</h2>
+      <div class="sub">Questions types par thème — architectures, métriques, hyperparamètres, choix de conception</div>
+    </div>
+  </div>
+  <div class="ch-divider" style="background:linear-gradient(90deg,var(--gold),transparent)"></div>
+
+  <div class="sec">
+    <h3>🔑 Questions sur les Architectures DL</h3>
+    <div class="grid g2">
+      <div class="card top-gold">
+        <h4>Vision Transformer (ViT)</h4>
+        <ul>
+          <li>Qu'est-ce qu'un patch dans ViT ? Pourquoi 16×16 et pas 32×32 ?</li>
+          <li>Expliquez le mécanisme de self-attention dans un Transformer.</li>
+          <li>Quel est le rôle du token [CLS] ? Pourquoi l'utilise-t-on pour l'embedding d'image ?</li>
+          <li>Comparez ViT et CNN ResNet pour l'extraction de features visuelles.</li>
+          <li>Pourquoi ImageNet-21k et pas ImageNet-1k comme pré-entraînement ?</li>
+        </ul>
+      </div>
+      <div class="card top-gold">
+        <h4>BLIP — Image-to-Text</h4>
+        <ul>
+          <li>Quelles sont les 3 tâches de pré-entraînement de BLIP (ITC, ITM, LM) ?</li>
+          <li>Expliquez la différence entre un encodeur et un décodeur dans un Transformer.</li>
+          <li>Qu'est-ce que le beam search ? Comparez avec greedy et sampling.</li>
+          <li>Pourquoi BLIP fonctionne mieux qu'un simple captioning model sur les produits mode ?</li>
+          <li>Comment le prompt textuel guide la génération dans BLIP ?</li>
+        </ul>
+      </div>
+      <div class="card top-gold">
+        <h4>CNN Encodeur-Décodeur (360°)</h4>
+        <ul>
+          <li>Quelle est la différence entre convolution et convolution transposée ?</li>
+          <li>Expliquez les skip connections dans U-Net. Pourquoi sont-elles importantes ?</li>
+          <li>Qu'est-ce que le conditioning dans un réseau génératif ? Comment injecte-t-on un vecteur d'angle ?</li>
+          <li>Qu'est-ce que le BatchNormalization ? Quel est son effet sur l'entraînement ?</li>
+          <li>Comparez loss L1 et loss MSE pour la reconstruction d'images.</li>
+        </ul>
+      </div>
+      <div class="card top-gold">
+        <h4>Computer Vision (Dommages + AR)</h4>
+        <ul>
+          <li>Qu'est-ce que la morphologie mathématique ? Différence entre érosion et dilatation ?</li>
+          <li>Pourquoi l'espace HSV est-il meilleur que RGB pour détecter des couleurs spécifiques ?</li>
+          <li>Expliquez le seuillage d'Otsu et comment il choisit le seuil optimal.</li>
+          <li>Qu'est-ce que le convex hull ? Comment détecte-t-il un tissu effiloché ?</li>
+          <li>Expliquez le pipeline BlazeFace → Face Mesh de MediaPipe.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>📊 Questions sur les Métriques</h3>
+    <div class="card" style="margin:0">
+      <table style="margin:0">
+        <tr><th>Métrique</th><th>Question type</th></tr>
+        <tr><td><strong>BLEU-4</strong></td><td>Pourquoi BLEU-4 est-il plus sévère que BLEU-1 ? Quelle est la brevity penalty ?</td></tr>
+        <tr><td><strong>SSIM vs PSNR</strong></td><td>Expliquez la différence. Pourquoi SSIM est-il plus pertinent pour les humains ?</td></tr>
+        <tr><td><strong>FID</strong></td><td>Qu'est-ce que la Fréchet Inception Distance ? Pourquoi nécessite-t-elle un dataset de référence ?</td></tr>
+        <tr><td><strong>Précision vs Rappel</strong></td><td>Dans un détecteur de dommages, quel type d'erreur (FP vs FN) est le plus coûteux ? Pourquoi ?</td></tr>
+        <tr><td><strong>MAP (Mean Avg Precision)</strong></td><td>Comment calcule-t-on le MAP pour un système de recommandation de produits ?</td></tr>
+        <tr><td><strong>MOS</strong></td><td>Pourquoi le MOS est-il la métrique principale pour évaluer un TTS malgré sa subjectivité ?</td></tr>
+        <tr><td><strong>F1-Score</strong></td><td>Quand préfère-t-on le F1 à la simple précision ? Dans quel cas les deux sont-ils équivalents ?</td></tr>
+        <tr><td><strong>NME (Face Mesh)</strong></td><td>Qu'est-ce que la normalisation dans le NME ? Pourquoi normalise-t-on par la taille du visage ?</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>🧩 Questions de Conception Système</h3>
+    <div class="exam" style="margin:0">
+      <div class="exam-title">Questions architecture globale</div>
+      <ul>
+        <li>Pourquoi charge-t-on tous les modèles au démarrage FastAPI au lieu de les charger à chaque requête ?</li>
+        <li>Comment FastAPI BackgroundTasks évite-t-il de bloquer la réponse HTTP pendant la génération TTS ?</li>
+        <li>Pourquoi faut-il une session SQLAlchemy séparée dans un thread BackgroundTask ?</li>
+        <li>Expliquez l'architecture 3-couches (Présentation / Métier / IA) du projet. Quels sont les avantages de cette séparation ?</li>
+        <li>Pourquoi filtre-t-on par catégorie avant le re-ranking de similarité ? Que se passerait-il sans ce filtre ?</li>
+        <li>Quel est l'avantage de traiter le flux webcam entièrement côté client (WASM) pour l'essayage AR ?</li>
+        <li>Comparez FAISS IndexFlatIP et IndexIVFFlat. Quand passerait-on d'un à l'autre ?</li>
+        <li>Pourquoi le détecteur de dommages utilise-t-il un score composite pondéré plutôt qu'un seuil unique ?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<footer>
+  <strong>Overfitted</strong> — Guide d'Examen Complet<br>
+  <span style="font-size:12px;margin-top:10px;display:block">
+    BLIP &nbsp;·&nbsp; ViT-Base/16 &nbsp;·&nbsp; FAISS IndexFlatIP &nbsp;·&nbsp; CNN Encodeur-Décodeur &nbsp;·&nbsp; MediaPipe Face Mesh &nbsp;·&nbsp; Coqui TTS &nbsp;·&nbsp; OpenCV Computer Vision
+  </span>
+</footer>
+
+</body>
+</html>

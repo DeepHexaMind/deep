@@ -1,4 +1,4 @@
-# FashionAI Platform — Design Spec
+0# FashionAI Platform — Design Spec
 **Date:** 2026-04-29
 
 ## Overview

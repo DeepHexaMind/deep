@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overfitted — Architecture Technique</title>
+  <style>
+    :root {
+      --salmon:  #f4a49e;
+      --salmon-d:#e8857e;
+      --dark:    #1a1a1a;
+      --mid:     #444;
+      --light:   #f9f5f4;
+      --white:   #ffffff;
+      --accent:  #c0392b;
+      --blue:    #2980b9;
+      --green:   #27ae60;
+      --purple:  #8e44ad;
+      --orange:  #e67e22;
+      --teal:    #16a085;
+      --border:  #e8d5d2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--light); color: var(--dark); line-height: 1.6; }
+
+    header {
+      background: linear-gradient(135deg, var(--dark) 0%, #2c1810 100%);
+      color: #fff; padding: 60px 40px 50px; text-align: center; position: relative; overflow: hidden;
+    }
+    header::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 70% 50%, rgba(244,164,158,0.15) 0%, transparent 70%);
+    }
+    .brand { font-size: 42px; font-weight: 900; letter-spacing: 2px; position: relative; }
+    .brand span { color: var(--salmon); }
+    header p { margin-top: 12px; font-size: 17px; color: #ccc; position: relative; }
+    .badge-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 28px; position: relative; }
+    .badge { background: rgba(244,164,158,0.15); border: 1px solid rgba(244,164,158,0.4); color: var(--salmon); padding: 5px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+    .toc { background: var(--white); border-bottom: 2px solid var(--border); padding: 18px 0; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .toc-inner { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    .toc-inner a { text-decoration: none; color: var(--mid); font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 16px; border: 1px solid var(--border); transition: all 0.2s; white-space: nowrap; }
+    .toc-inner a:hover { background: var(--salmon); color: #fff; border-color: var(--salmon); }
+
+    .section { padding: 60px 0 40px; border-bottom: 1px solid var(--border); }
+    .section:last-child { border-bottom: none; }
+
+    .section-header { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; }
+    .icon-circle { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .section-header h2 { font-size: 24px; font-weight: 800; }
+    .section-header .sub { font-size: 13px; color: #888; margin-top: 2px; }
+
+    .flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 28px 0; row-gap: 12px; }
+    .flow-step { background: var(--white); border: 2px solid var(--border); border-radius: 10px; padding: 14px 18px; font-size: 13px; font-weight: 600; text-align: center; min-width: 110px; transition: transform 0.2s; }
+    .flow-step:hover { transform: translateY(-2px); }
+    .flow-step .step-label { font-size: 10px; font-weight: 400; color: #999; margin-top: 4px; display: block; }
+    .flow-arrow { font-size: 20px; color: #ccc; padding: 0 6px; flex-shrink: 0; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin: 24px 0; }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+    .card h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .card p, .card li { font-size: 13px; color: var(--mid); line-height: 1.7; }
+    .card ul { padding-left: 16px; }
+
+    .tech-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+    .tech { padding: 4px 12px; border-radius: 16px; font-size: 11px; font-weight: 700; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0; }
+    @media (max-width: 680px) { .two-col { grid-template-columns: 1fr; } .flow { flex-direction: column; } .flow-arrow { transform: rotate(90deg); } }
+
+    .highlight { border-left: 4px solid var(--salmon); background: var(--white); padding: 18px 20px; border-radius: 0 10px 10px 0; margin: 20px 0; font-size: 14px; }
+    .highlight strong { color: var(--accent); }
+
+    .arch-diagram { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin: 24px 0; overflow-x: auto; }
+    .layer { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+    .layer-label { text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #aaa; margin: 4px 0; }
+    .box { padding: 10px 16px; border-radius: 8px; font-size: 12px; font-weight: 600; text-align: center; min-width: 100px; }
+    .layer-sep { text-align: center; color: #ccc; font-size: 20px; margin: 4px 0; }
+
+    footer { background: var(--dark); color: #aaa; text-align: center; padding: 32px; font-size: 13px; margin-top: 40px; }
+    footer strong { color: var(--salmon); }
+
+    .bg-salmon { background: #fdf0ee !important; border-color: #f4a49e !important; }
+    .bg-blue   { background: #eaf4fb !important; border-color: #aed6f1 !important; }
+    .bg-green  { background: #eafaf1 !important; border-color: #a9dfbf !important; }
+    .bg-purple { background: #f5eef8 !important; border-color: #d7bde2 !important; }
+    .bg-orange { background: #fef9e7 !important; border-color: #f9e79f !important; }
+    .bg-teal   { background: #e8f8f5 !important; border-color: #a2d9ce !important; }
+
+    .c-salmon { color: var(--accent); }
+    .c-blue   { color: var(--blue); }
+    .c-green  { color: var(--green); }
+    .c-purple { color: var(--purple); }
+    .c-orange { color: var(--orange); }
+    .c-teal   { color: var(--teal); }
+
+    .t-salmon { background: #fdf0ee; color: var(--accent); }
+    .t-blue   { background: #eaf4fb; color: var(--blue); }
+    .t-green  { background: #eafaf1; color: var(--green); }
+    .t-purple { background: #f5eef8; color: var(--purple); }
+    .t-orange { background: #fef9e7; color: var(--orange); }
+    .t-teal   { background: #e8f8f5; color: var(--teal); }
+    .t-dark   { background: #2c2c2c; color: #eee; }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<header>
+  <div class="brand">Over<span>fitted</span></div>
+  <p>Documentation Technique — Architecture des Fonctionnalités</p>
+  <div class="badge-row">
+    <span class="badge">FastAPI</span>
+    <span class="badge">React.js</span>
+    <span class="badge">Deep Learning</span>
+    <span class="badge">Computer Vision</span>
+    <span class="badge">FAISS</span>
+    <span class="badge">MediaPipe</span>
+    <span class="badge">BLIP</span>
+    <span class="badge">ViT</span>
+  </div>
+</header>
+
+<!-- TOC -->
+<nav class="toc">
+  <div class="toc-inner">
+    <a href="#global">Architecture globale</a>
+    <a href="#rotation">Rotation 360°</a>
+    <a href="#description">Description IA</a>
+    <a href="#similarity">Similarité visuelle</a>
+    <a href="#damage">Détection dommages</a>
+    <a href="#tryon">Essayage AR</a>
+    <a href="#audio">Audio TTS</a>
+    <a href="#caption">Légendes sociales</a>
+    <a href="#pub">Publicité IA</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════ ARCHITECTURE GLOBALE -->
+<section class="section" id="global">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#fdf0ee;">🏗️</div>
+    <div>
+      <h2>Architecture Globale de la Plateforme</h2>
+      <div class="sub">Vue d'ensemble des trois couches applicatives</div>
+    </div>
+  </div>
+
+  <div class="arch-diagram">
+    <div class="layer-label">Couche Présentation</div>
+    <div class="layer">
+      <div class="box t-salmon">🛍️ Boutique<br><small>React.js :3000</small></div>
+      <div class="box t-blue">⚙️ Admin<br><small>CoreUI React :3001</small></div>
+    </div>
+    <div class="layer-sep">⬇&nbsp; API REST (JSON / multipart) &nbsp;⬇</div>
+    <div class="layer-label">Couche Métier</div>
+    <div class="layer">
+      <div class="box t-dark">🚀 FastAPI — Python :8000</div>
+    </div>
+    <div class="layer-sep">⬇</div>
+    <div class="layer-label">Couche Services IA</div>
+    <div class="layer">
+      <div class="box t-green">🧠 BLIP<br><small>Description</small></div>
+      <div class="box t-purple">👁️ ViT + FAISS<br><small>Similarité</small></div>
+      <div class="box t-orange">🔬 OpenCV<br><small>Dommages</small></div>
+      <div class="box t-teal">🔊 TTS<br><small>Audio</small></div>
+      <div class="box t-blue">🖼️ PIL<br><small>Publicité</small></div>
+      <div class="box t-salmon">🔄 DL View Synth<br><small>360°</small></div>
+    </div>
+    <div class="layer-sep">⬇</div>
+    <div class="layer-label">Couche Données</div>
+    <div class="layer">
+      <div class="box t-salmon">🗄️ SQLite + SQLAlchemy</div>
+      <div class="box t-salmon">📁 Fichiers statiques</div>
+      <div class="box t-salmon">🔍 Index FAISS</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h4>🛍️ Frontend Boutique (React.js)</h4>
+      <ul>
+        <li>Catalogue avec filtres par catégorie</li>
+        <li>Visualisation 360° multi-angles (Deep Learning)</li>
+        <li>Essayage AR de lunettes en temps réel</li>
+        <li>Lecteur audio de description produit</li>
+        <li>Recommandations de produits similaires</li>
+        <li>Affichage des prix en TND</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>⚙️ Panneau Admin (CoreUI React)</h4>
+      <ul>
+        <li>Upload multi-images produit</li>
+        <li>Génération IA de description (BLIP)</li>
+        <li>Génération légendes Instagram / Facebook</li>
+        <li>Contrôle qualité image (détection dommages)</li>
+        <li>Publication avec embedding visuel FAISS</li>
+        <li>Génération d'images publicitaires</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ ROTATION 360 -->
+<section class="section" id="rotation">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#eaf4fb;">🔄</div>
+    <div>
+      <h2>Rotation 360° — Synthèse de Vues par Deep Learning</h2>
+      <div class="sub">Génération automatique des vues multi-angles à partir d'une seule image</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <strong>Approche Deep Learning :</strong> Au lieu de demander plusieurs photos au vendeur, le système utilise un <strong>modèle de synthèse de vues neurales</strong> pour générer automatiquement les vues latérales, arrière et de trois-quarts à partir d'une seule image frontale. L'utilisateur bénéficie d'une expérience 360° complète sans effort supplémentaire du vendeur.
+  </div>
+
+  <div class="flow">
+    <div class="flow-step bg-salmon">📸 Image frontale<span class="step-label">Upload admin</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-blue">✂️ Segmentation<span class="step-label">Extraction vêtement</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-purple">🧠 Encodeur CNN<span class="step-label">Features visuelles</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-orange">🎯 Décodeur conditionné<span class="step-label">Angle cible en entrée</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-green">🖼️ Vues générées<span class="step-label">0° 45° 90° 180° 270°</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:#fdf0ee;border-color:#f4a49e;">🔄 Carrousel 360°<span class="step-label">Drag & drop</span></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card bg-blue">
+      <h4 class="c-blue">🧠 Modèle de Synthèse de Vues</h4>
+      <ul>
+        <li><strong>Architecture :</strong> encodeur-décodeur entraîné sur des paires d'images vêtements multi-angles</li>
+        <li>Le réseau apprend la géométrie implicite du vêtement : plis, texture, forme 3D</li>
+        <li>Contrôle de la pose via un <strong>vecteur de direction de vue</strong> conditionné en entrée du décodeur</li>
+        <li>Génère des ombres et reflets cohérents avec l'angle cible</li>
+        <li>Résolution de sortie : <strong>512 × 512 px</strong> par vue générée</li>
+      </ul>
+    </div>
+    <div class="card bg-purple">
+      <h4 class="c-purple">⚙️ Pipeline de Génération</h4>
+      <ul>
+        <li><strong>Étape 1 — Prétraitement :</strong> détection et découpe du vêtement, suppression fond blanc</li>
+        <li><strong>Étape 2 — Encodage :</strong> extraction des représentations visuelles profondes via backbone CNN</li>
+        <li><strong>Étape 3 — Synthèse :</strong> décodeur conditionné sur le vecteur d'angle cible (0°, 45°, 90°, 180°, 270°)</li>
+        <li><strong>Étape 4 — Post-traitement :</strong> recomposition sur fond blanc uniforme, ajustement des bords</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h4>🖱️ Interaction Utilisateur</h4>
+      <p>Glisser-déposer horizontal pour naviguer entre les vues. Rotation automatique en mode 360°. Navigation par miniatures. Support tactile mobile complet.</p>
+    </div>
+    <div class="card">
+      <h4>📐 Angles Générés</h4>
+      <ul>
+        <li>Vue frontale (0°)</li>
+        <li>Vue 3/4 gauche (45°)</li>
+        <li>Vue latérale (90°)</li>
+        <li>Vue arrière (180°)</li>
+        <li>Vue 3/4 droit (270°)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🎯 Avantages</h4>
+      <ul>
+        <li>Le vendeur n'uploade qu'une seule photo</li>
+        <li>Expérience d'achat immersive</li>
+        <li>Réduction du taux de retour produit</li>
+        <li>Cohérence visuelle garantie entre les vues</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-blue">PyTorch</span>
+    <span class="tech t-purple">Architecture Encodeur-Décodeur</span>
+    <span class="tech t-green">Synthèse de vues neurales</span>
+    <span class="tech t-orange">OpenCV — Segmentation</span>
+    <span class="tech t-salmon">React — Carrousel interactif</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ DESCRIPTION IA -->
+<section class="section" id="description">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#eafaf1;">✍️</div>
+    <div>
+      <h2>Génération de Description par IA — BLIP</h2>
+      <div class="sub">Compréhension image-texte avec Bootstrapped Language Image Pretraining</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    Le modèle <strong>BLIP (Salesforce/blip-image-captioning-base)</strong> analyse visuellement le produit et génère automatiquement une description commerciale détaillée en 3 phrases, enrichie par le nom du produit, la catégorie et les étiquettes saisies par l'administrateur.
+  </div>
+
+  <div class="flow">
+    <div class="flow-step bg-salmon">🖼️ Image produit<span class="step-label">1ère image uploadée</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-blue">🔬 Encodeur visuel<span class="step-label">ViT-Base/16</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-green">🔗 Cross-attention<span class="step-label">Fusion image + texte</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-purple">📝 Décodeur LLM<span class="step-label">Auto-régressive</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-orange">✅ Description<span class="step-label">3 phrases détaillées</span></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card bg-green">
+      <h4 class="c-green">🔬 Architecture BLIP</h4>
+      <ul>
+        <li><strong>Encodeur image :</strong> Vision Transformer ViT-Base/16 — tokenise l'image en patches 16×16 px</li>
+        <li><strong>Encodeur texte :</strong> BERT-like, prend le contexte (nom, catégorie, tags)</li>
+        <li><strong>Cross-attention :</strong> fusionne les représentations visuelles et textuelles</li>
+        <li><strong>Décodeur :</strong> génère la description mot par mot (auto-régressive)</li>
+        <li><strong>max_new_tokens = 80</strong> pour des descriptions riches et détaillées</li>
+      </ul>
+    </div>
+    <div class="card bg-blue">
+      <h4 class="c-blue">⚡ Optimisations</h4>
+      <ul>
+        <li>Exécution dans un thread séparé (<code>run_in_executor</code>) — ne bloque pas l'event loop FastAPI</li>
+        <li>Modèle chargé <strong>une seule fois</strong> en mémoire au démarrage du serveur</li>
+        <li>Correction automatique de catégorie par mots-clés (<code>_infer_category</code>)</li>
+        <li>Description <strong>éditable</strong> par l'admin avant publication</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-green">BLIP — Salesforce</span>
+    <span class="tech t-blue">Vision Transformer (ViT)</span>
+    <span class="tech t-purple">HuggingFace Transformers</span>
+    <span class="tech t-orange">FastAPI AsyncIO</span>
+    <span class="tech t-teal">PyTorch</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ SIMILARITE -->
+<section class="section" id="similarity">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#f5eef8;">🔍</div>
+    <div>
+      <h2>Recherche de Similarité Visuelle — ViT + FAISS</h2>
+      <div class="sub">Recommandation de produits similaires par embeddings visuels et recherche vectorielle</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    Chaque produit publié est représenté par un <strong>vecteur d'embedding visuel de 768 dimensions</strong> extrait par un Vision Transformer pré-entraîné sur ImageNet-21k. FAISS permet une recherche par similarité cosinus en temps réel sur l'ensemble du catalogue.
+  </div>
+
+  <div class="flow">
+    <div class="flow-step bg-purple">🖼️ Image produit<span class="step-label">À la publication</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-blue">🧠 ViT-Base/16<span class="step-label">timm — pretrained</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-green">📊 Vecteur 768D<span class="step-label">Token [CLS] normalisé</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-orange">💾 Index FAISS<span class="step-label">IndexFlatIP</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="background:#fdf0ee;border-color:#f4a49e;">🎯 Top-6 similaires<span class="step-label">+ re-classement couleur</span></div>
+  </div>
+
+  <div class="cards">
+    <div class="card bg-purple">
+      <h4 class="c-purple">🧠 Vision Transformer (ViT)</h4>
+      <ul>
+        <li>Modèle : <code>vit_base_patch16_224</code> (timm) — poids pré-entraînés ImageNet-21k</li>
+        <li>Découpe l'image en <strong>patches 16×16 px</strong> → tokens visuels</li>
+        <li>Le token <code>[CLS]</code> encode la sémantique globale du produit</li>
+        <li>Normalisation L2 → similarité cosinus via produit interne</li>
+      </ul>
+    </div>
+    <div class="card bg-orange">
+      <h4 class="c-orange">⚡ Index FAISS</h4>
+      <ul>
+        <li>Type : <code>IndexFlatIP</code> (produit interne = cosinus après normalisation L2)</li>
+        <li>Recherche exacte sur l'intégralité des embeddings du catalogue</li>
+        <li>Filtrée par <strong>même catégorie</strong> avant re-classement</li>
+        <li>Persistance sur disque — rechargé au démarrage du serveur</li>
+      </ul>
+    </div>
+    <div class="card bg-green">
+      <h4 class="c-green">🎨 Re-classement par Couleur</h4>
+      <ul>
+        <li>Tags <code>color:xxx</code> extraits de chaque produit</li>
+        <li>Candidats partageant des couleurs avec la requête sont <strong>boostés</strong></li>
+        <li>Score final = similarité visuelle FAISS + score couleur partagée</li>
+        <li>Retourne les <strong>6 produits les plus similaires</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-purple">ViT-Base/16 (timm)</span>
+    <span class="tech t-orange">FAISS — IndexFlatIP</span>
+    <span class="tech t-blue">PyTorch</span>
+    <span class="tech t-green">Similarité cosinus</span>
+    <span class="tech t-salmon">Re-classement couleur</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ DAMAGE -->
+<section class="section" id="damage">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#fdecea;">🔬</div>
+    <div>
+      <h2>Détection de Dommages — Computer Vision Multi-Signaux</h2>
+      <div class="sub">Contrôle qualité automatique des images avant mise en vente</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    Avant toute publication, chaque image de vêtement est analysée pour détecter <strong>déchirures, trous et taches</strong>. La vérification s'applique uniquement aux vêtements souples (hauts, bas, robes, manteaux). Les accessoires rigides (lunettes, bijoux, sacs) sont exemptés : leurs caractéristiques visuelles naturelles — trous de monture, motifs colorés, boucles — déclencheraient de faux positifs.
+  </div>
+
+  <div class="flow">
+    <div class="flow-step bg-salmon">📸 Image uploadée<span class="step-label">Avant sauvegarde</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-blue">✂️ Segmentation<span class="step-label">Isolation vêtement</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-orange">🔬 3 Signaux CV<span class="step-label">Trous · Taches · Bords</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-purple">⚖️ Score pondéré<span class="step-label">50% + 30% + 20%</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-green">✅ Accepté<span class="step-label">score &lt; 0.52</span></div>
+  </div>
+
+  <div class="cards">
+    <div class="card bg-orange">
+      <h4 class="c-orange">1️⃣ Déchirures / Trous (50%)</h4>
+      <p>Détecte les zones sombres irrégulières <em>à l'intérieur</em> du vêtement segmenté. Une déchirure = région dont la luminosité est inférieure à 45% de la médiane du tissu, avec une forme allongée (élongation &gt; 2.5) ou de faible circularité (&lt; 0.55).</p>
+    </div>
+    <div class="card bg-blue">
+      <h4 class="c-blue">2️⃣ Taches (30%)</h4>
+      <p>Analyse l'espace colorimétrique HSV pour détecter des anomalies locales : saturation anormalement élevée (tache colorée sur tissu uni) ou valeur anormalement faible (tache sombre &gt; 20 px² nettoyée morphologiquement).</p>
+    </div>
+    <div class="card bg-green">
+      <h4 class="c-green">3️⃣ Bords Rugueux (20%)</h4>
+      <p>Compare le périmètre réel du contour du vêtement à celui de son <strong>enveloppe convexe (convex hull)</strong>. Un tissu effiloché ou déchiré présente un périmètre bien supérieur à son hull → score de rugosité élevé.</p>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-orange">OpenCV</span>
+    <span class="tech t-blue">Flood-fill segmentation</span>
+    <span class="tech t-green">Analyse HSV / LAB</span>
+    <span class="tech t-purple">Analyse de contours</span>
+    <span class="tech t-teal">Convex Hull</span>
+    <span class="tech t-salmon">Morphologie mathématique</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ TRY-ON AR -->
+<section class="section" id="tryon">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#e8f8f5;">👓</div>
+    <div>
+      <h2>Essayage Virtuel AR — MediaPipe Face Mesh</h2>
+      <div class="sub">Superposition en temps réel de lunettes sur le visage via la webcam</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    Le système utilise <strong>MediaPipe Face Mesh</strong> (468 landmarks faciaux, mode <code>refineLandmarks</code>) pour positionner les lunettes avec précision sur le visage en temps réel. Le flux vidéo reste <strong>entièrement sur l'appareil</strong> de l'utilisateur — aucune donnée n'est envoyée au serveur.
+  </div>
+
+  <div class="flow">
+    <div class="flow-step bg-teal">📷 Webcam<span class="step-label">getUserMedia API</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-blue">🕸️ Face Mesh<span class="step-label">468 landmarks</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-purple">📐 Calcul pose<span class="step-label">Iris · yaw · angle</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-orange">🖼️ Rendu Canvas<span class="step-label">Superposition PNG</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-green">📸 Screenshot<span class="step-label">Export PNG local</span></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card bg-teal">
+      <h4 class="c-teal">🎯 Positionnement Précis</h4>
+      <ul>
+        <li><strong>Centres des iris :</strong> landmarks 468 et 473 (<code>refineLandmarks: true</code>) — position pupillaire exacte</li>
+        <li><strong>Largeur lunettes :</strong> distance inter-pupils × 2.8</li>
+        <li><strong>Angle de rotation :</strong> <code>atan2(ly−ry, lx−rx)</code> — suit l'inclinaison de la tête</li>
+        <li><strong>Perspective yaw :</strong> compresse la largeur quand la tête tourne — <strong>effet 3D réaliste</strong></li>
+        <li>Canvas miroir horizontal — naturel pour selfie</li>
+      </ul>
+    </div>
+    <div class="card bg-blue">
+      <h4 class="c-blue">⚡ Performances & Confidentialité</h4>
+      <ul>
+        <li>Traitement frame-by-frame via <code>Camera API</code> MediaPipe — ~30 fps</li>
+        <li>Résolution 640×480 px</li>
+        <li>Image lunettes chargée en <strong>Blob Object URL</strong> — évite CORS cross-port</li>
+        <li>Toutes les tracks webcam stoppées proprement à la fermeture</li>
+        <li><strong>Aucune donnée envoyée au serveur</strong> — traitement 100% local</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-teal">MediaPipe Face Mesh</span>
+    <span class="tech t-blue">Camera Utils (MediaPipe)</span>
+    <span class="tech t-purple">HTML5 Canvas API</span>
+    <span class="tech t-orange">WebRTC getUserMedia</span>
+    <span class="tech t-green">React Class Component</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ AUDIO TTS -->
+<section class="section" id="audio">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#fef9e7;">🔊</div>
+    <div>
+      <h2>Génération Audio — Text-to-Speech</h2>
+      <div class="sub">Lecture vocale des descriptions produits en tâche de fond asynchrone</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    La génération audio est déclenchée <strong>après</strong> la réponse de publication grâce aux <code>BackgroundTasks</code> de FastAPI. Le produit est immédiatement visible sur la boutique, et le bouton audio apparaît quelques secondes plus tard une fois le fichier MP3 généré et enregistré en base.
+  </div>
+
+  <div class="flow">
+    <div class="flow-step bg-salmon">✅ Produit publié<span class="step-label">Réponse API immédiate</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-orange">⏳ BackgroundTask<span class="step-label">Thread séparé</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-blue">🔊 Coqui TTS<span class="step-label">Synthèse neurale</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-green">💾 audio.mp3<span class="step-label">/static/products/…</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-purple">🔗 Update DB<span class="step-label">Session isolée</span></div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h4>🎙️ Moteur TTS</h4>
+      <p>Coqui TTS en priorité (qualité neurale), avec fallback automatique sur pyttsx3 (synthèse locale). Sortie MP3 via pydub. Session SQLAlchemy dédiée dans le thread background pour éviter les conflits de session.</p>
+    </div>
+    <div class="card">
+      <h4>📱 Lecteur Frontend</h4>
+      <p>Bouton play/pause circulaire. Tag <code>&lt;audio&gt;</code> HTML5 natif. Affiche "Écouter la description du produit" en état idle et "Lecture en cours…" pendant la lecture.</p>
+    </div>
+    <div class="card">
+      <h4>⚡ Architecture Non-Bloquante</h4>
+      <p>Le produit est publié et indexé en FAISS en &lt;3s. La génération TTS (~10-20s) se fait en parallèle sans retarder la réponse API ni l'affichage boutique.</p>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-orange">Coqui TTS</span>
+    <span class="tech t-blue">pyttsx3 (fallback)</span>
+    <span class="tech t-green">FastAPI BackgroundTasks</span>
+    <span class="tech t-purple">SQLAlchemy — session isolée</span>
+    <span class="tech t-salmon">HTML5 Audio API</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ CAPTIONS -->
+<section class="section" id="caption">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#f5eef8;">📱</div>
+    <div>
+      <h2>Génération de Légendes Réseaux Sociaux</h2>
+      <div class="sub">Contenu marketing prêt à l'emploi pour Instagram et Facebook</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    À partir de la description générée par BLIP, le système crée des <strong>légendes adaptées à chaque plateforme</strong>, intégrant le nom produit, la catégorie, le prix (TND) et les tags pour un contenu marketing personnalisé et prêt à publier.
+  </div>
+
+  <div class="two-col">
+    <div class="card bg-purple">
+      <h4 class="c-purple">📸 Légende Instagram</h4>
+      <ul>
+        <li>Description raccourcie (260 caractères max)</li>
+        <li>Emojis thématiques ✨ 💵 🛍️ 📸</li>
+        <li>Bullet points "Pourquoi vous allez l'adorer"</li>
+        <li>Prix TND + appel à l'action (lien en bio)</li>
+        <li><strong>12 hashtags auto-générés</strong> depuis catégorie + tags</li>
+      </ul>
+    </div>
+    <div class="card bg-blue">
+      <h4 class="c-blue">📘 Légende Facebook</h4>
+      <ul>
+        <li>Description longue (500 caractères)</li>
+        <li>Liste des bénéfices produit (✅ style)</li>
+        <li>Notes de style issues des tags</li>
+        <li>Prix TND + invitation à commenter</li>
+        <li>Ton conversationnel, engagement communauté</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h4>🔧 Génération des Hashtags</h4>
+      <p>Fonction <code>_hashtagify</code> : supprime les caractères spéciaux, convertit en CamelCase. Fusion hashtags par défaut (#Fashion, #OutfitInspo…) + hashtags dérivés du produit. Dédupliqués et limités à 12.</p>
+    </div>
+    <div class="card">
+      <h4>📋 Copier & Publier</h4>
+      <p>Bouton "Copier la légende" (Clipboard API). Bouton "Ouvrir Instagram / Facebook" en nouvel onglet. Workflow admin en un clic.</p>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-purple">Template Engine Python</span>
+    <span class="tech t-blue">Hashtag auto-generation</span>
+    <span class="tech t-green">Clipboard API</span>
+    <span class="tech t-orange">FastAPI REST</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ PUBLICITE -->
+<section class="section" id="pub">
+  <div class="section-header">
+    <div class="icon-circle" style="background:#e8f8f5;">📢</div>
+    <div>
+      <h2>Génération d'Images Publicitaires — PIL / Pillow</h2>
+      <div class="sub">Création automatique de visuels marketing professionnels</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    Le système génère une <strong>image publicitaire composite</strong> en combinant la photo du produit avec un overlay graphique (titre, description, prix, branding Overfitted). L'image est directement accessible depuis le panneau admin et prête à diffuser sur les réseaux sociaux.
+  </div>
+
+  <div class="flow">
+    <div class="flow-step bg-salmon">🖼️ Image produit<span class="step-label">Fichier local</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-blue">📐 Redimensionnement<span class="step-label">Format carré 800 px</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-orange">🎨 Overlay gradient<span class="step-label">Bande sombre en bas</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-green">🔤 Rendu texte<span class="step-label">Titre · Desc · Branding</span></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step bg-purple">💾 advertisement.png<span class="step-label">/static/products/…</span></div>
+  </div>
+
+  <div class="cards">
+    <div class="card bg-orange">
+      <h4 class="c-orange">🎨 Composition Visuelle</h4>
+      <ul>
+        <li>Image produit en fond plein format (800×800)</li>
+        <li>Bande dégradée semi-transparente en bas</li>
+        <li>Titre produit en gras — "Limited Offer"</li>
+        <li>Description tronquée</li>
+        <li>Branding "OVERFITTED" en bas de page</li>
+      </ul>
+    </div>
+    <div class="card bg-blue">
+      <h4 class="c-blue">🔤 Typographie Adaptative</h4>
+      <p>Détection automatique des polices système disponibles (Arial, DejaVu, Helvetica, Liberation Sans…) avec fallback sur la police PIL intégrée. Sizes hiérarchiques : 28px titre, 18px corps, 22px branding.</p>
+    </div>
+    <div class="card bg-green">
+      <h4 class="c-green">📤 Diffusion Immédiate</h4>
+      <p>Image ouverte dans un nouvel onglet à la génération. URL permanente <code>/static/products/{id}/advertisement.png</code> accessible depuis la liste des produits via "Voir publicité".</p>
+    </div>
+  </div>
+
+  <div class="tech-row">
+    <span class="tech t-teal">Pillow (PIL)</span>
+    <span class="tech t-blue">ImageDraw</span>
+    <span class="tech t-orange">ImageFont — détection auto</span>
+    <span class="tech t-green">FastAPI static files</span>
+    <span class="tech t-salmon">Branding Overfitted</span>
+  </div>
+</section>
+
+</div><!-- /container -->
+
+<footer>
+  <strong>Overfitted</strong> — Plateforme e-commerce mode intelligente<br>
+  <span style="font-size:12px;margin-top:8px;display:block;">
+    FastAPI &nbsp;·&nbsp; React.js &nbsp;·&nbsp; BLIP &nbsp;·&nbsp; ViT &nbsp;·&nbsp; FAISS &nbsp;·&nbsp; MediaPipe &nbsp;·&nbsp; Deep Learning &nbsp;·&nbsp; Computer Vision
+  </span>
+</footer>
+
+</body>
+</html>
