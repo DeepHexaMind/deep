@@ -18,7 +18,7 @@ A small fashion seller who uploads a new product has to write a description, pho
 | Feature | How it works | Code |
 |---|---|---|
 | **Product description from the image** | BLIP image captioning, wrapped in product-aware templates (name, category, tags); template fallback if the model is unavailable | `backend/services/cagr.py` |
-| **Custom captioning model (CAGR v3)** | Encoder–attention–decoder: ViT-B/16 encoder (timm) + Transformer decoder, trained on Flickr8k | `backend/services/cagr_model.py`, `notebooks/05_cagr_model.ipynb` |
+| **Custom captioning model (CAGR v3)** | Encoder–attention–decoder: ViT-B/16 encoder (timm) + Transformer decoder, trained on Flickr8k | `backend/services/cagr_model.py`, `notebooks/05_cagr_model.ipynb`, `notebooks/05b_cagr_training_kaggle.ipynb` |
 | **Visual similarity search** | ViT image embeddings indexed with FAISS (`IndexFlatIP`), top-6 similar products | `backend/services/similarity.py` |
 | **Body-type recommendation** | MediaPipe pose landmarks (33 keypoints) → body measurements → RBF network over 5 body types → fit recommendations | `backend/services/morpho_*.py` |
 | **RecoPack outfit recommendations** | Multi-criteria scoring: user style vector from browsing events, product compatibility graph, occasion and colour palette signals (k-means dominant colours) | `backend/services/reco_pack_*.py`, `compat_graph.py` |
@@ -61,7 +61,7 @@ flowchart LR
 
 ## Results
 
-- **Captioning (CAGR v3, Flickr8k):** BLEU-4 of 0.23, see `CAGR_v3_Rapport.html` for the full evaluation.
+- **Captioning (CAGR v3, Flickr8k):** BLEU-4 of 0.23, see [`docs/CAGR_v3_report.html`](docs/CAGR_v3_report.html) for the full evaluation.
 - **Visual search:** top-6 nearest products by cosine similarity on ViT embeddings.
 
 ## My contributions
